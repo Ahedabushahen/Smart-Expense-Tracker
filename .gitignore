@@ -32,3 +32,6 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local planning notes. The Jira board is the shared task list.
+tasks/
