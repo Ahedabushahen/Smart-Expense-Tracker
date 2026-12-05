@@ -1,0 +1,9 @@
+@if (totals().length === 0) {
+  <p>No totals for this month.</p>
+} @else {
+  <ul>
+    @for (total of totals(); track total.currency) {
+      <li>{{ total.currency }} {{ formatCurrency(total.amountMinor, total.currency) }}</li>
+    }
+  </ul>
+}

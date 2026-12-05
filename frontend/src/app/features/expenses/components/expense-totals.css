@@ -1,0 +1,20 @@
+ul {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #e7e0d6;
+  border-radius: 0.5rem;
+  font-weight: 650;
+}
+
+p {
+  margin: 0;
+  color: #57534e;
+}

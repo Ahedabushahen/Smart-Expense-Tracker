@@ -1,8 +1,30 @@
 import { Expense } from '../models/expense';
 import { ExpenseRepository } from '../repository/expense-repository';
 
+export interface CurrencyTotal {
+  currency: string;
+  amountMinor: number;
+}
+
 export class ExpenseService {
   constructor(private readonly repository: ExpenseRepository) {}
+
+  add(expense: Expense): Promise<Expense> {
+    return this.repository.add(expense);
+  }
+
+  async totalsForMonth(year: number, month: number): Promise<CurrencyTotal[]> {
+    const expenses = await this.expensesForMonth(year, month);
+    const totals = new Map<string, number>();
+
+    for (const expense of expenses) {
+      totals.set(expense.currency, (totals.get(expense.currency) ?? 0) + expense.amountMinor);
+    }
+
+    return [...totals.entries()]
+      .map(([currency, amountMinor]) => ({ currency, amountMinor }))
+      .sort((left, right) => left.currency.localeCompare(right.currency));
+  }
 
   async expensesForMonth(year: number, month: number): Promise<Expense[]> {
     if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {

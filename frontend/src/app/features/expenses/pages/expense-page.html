@@ -1,0 +1,13 @@
+<main>
+  <h1>Expenses</h1>
+
+  <div class="month">
+    <button type="button" (click)="previousMonth()">Previous month</button>
+    <p>{{ monthLabel() }}</p>
+    <button type="button" (click)="nextMonth()">Next month</button>
+  </div>
+
+  <app-expense-totals [totals]="totals()" />
+  <app-expense-list [expenses]="expenses()" />
+  <app-expense-form [defaultSpentOn]="defaultSpentOn()" (added)="addExpense($event)" />
+</main>

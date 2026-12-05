@@ -1,0 +1,15 @@
+@if (expenses().length === 0) {
+  <p>No expenses for this month.</p>
+} @else {
+  <ul>
+    @for (expense of expenses(); track expense.id) {
+      <li>
+        <span>{{ expense.spentOn }}</span>
+        <span>{{ expense.category }}</span>
+        <span>{{ expense.note }}</span>
+        <span>{{ expense.currency }}</span>
+        <span>{{ formatCurrency(expense.amountMinor, expense.currency) }}</span>
+      </li>
+    }
+  </ul>
+}

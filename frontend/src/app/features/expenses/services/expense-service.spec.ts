@@ -73,3 +73,24 @@ describe('ExpenseService.expensesForMonth', () => {
     expect(await repository.list()).toHaveLength(6);
   });
 });
+
+describe('ExpenseService.totalsForMonth', () => {
+  const service = new ExpenseService(new FakeExpenseRepository());
+
+  async function totalsByCurrency(year: number, month: number): Promise<Record<string, number>> {
+    const totals = await service.totalsForMonth(year, month);
+    return Object.fromEntries(totals.map((total) => [total.currency, total.amountMinor]));
+  }
+
+  it('totals March 2026 as 2050 ILS and 500 USD', async () => {
+    expect(await totalsByCurrency(2026, 3)).toEqual({ ILS: 2050, USD: 500 });
+  });
+
+  it('totals April 2026 as 2750 ILS and 300 USD', async () => {
+    expect(await totalsByCurrency(2026, 4)).toEqual({ ILS: 2750, USD: 300 });
+  });
+
+  it('returns no totals for a month with no expenses', async () => {
+    expect(await service.totalsForMonth(2026, 1)).toEqual([]);
+  });
+});

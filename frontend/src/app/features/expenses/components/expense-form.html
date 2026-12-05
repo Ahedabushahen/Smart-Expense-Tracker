@@ -1,0 +1,43 @@
+<form (submit)="submit($event)">
+  <h2>Add an expense</h2>
+
+  <label>
+    Amount
+    <input
+      name="amount"
+      type="text"
+      inputmode="decimal"
+      [value]="amount()"
+      (input)="amount.set(inputValue($event))"
+    />
+  </label>
+
+  <label>
+    Currency
+    <select [value]="currency()" (change)="currency.set(currencyValue($event))">
+      <option value="ILS">ILS</option>
+      <option value="USD">USD</option>
+    </select>
+  </label>
+
+  <label>
+    Category
+    <input name="category" type="text" [value]="category()" (input)="category.set(inputValue($event))" />
+  </label>
+
+  <label>
+    Note
+    <input name="note" type="text" [value]="note()" (input)="note.set(inputValue($event))" />
+  </label>
+
+  <label>
+    Spent on
+    <input name="spentOn" type="date" [value]="spentOn()" (input)="spentOn.set(inputValue($event))" />
+  </label>
+
+  <button type="submit">Add expense</button>
+
+  @for (error of errors(); track error) {
+    <p class="error">{{ error }}</p>
+  }
+</form>

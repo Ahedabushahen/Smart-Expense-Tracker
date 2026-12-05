@@ -1,0 +1,11 @@
+{
+  "name": "smart-expense-tracker",
+  "private": true,
+  "scripts": {
+    "emulators": "firebase emulators:start",
+    "emulators:auth-firestore": "firebase emulators:start --only auth,firestore"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.37.0"
+  }
+}

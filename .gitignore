@@ -13,6 +13,9 @@ coverage/
 *firebase-adminsdk*.json
 serviceAccount*.json
 service-account*.json
+**/google-credentials*.json
+**/application_default_credentials.json
+.runtimeconfig.json
 
 # Firebase emulator logs and local cache
 .firebase/
@@ -21,6 +24,8 @@ firebase-debug.*.log
 firestore-debug.log
 ui-debug.log
 pubsub-debug.log
+database-debug.log
+storage-debug.log
 *-debug.log
 
 # Logs
