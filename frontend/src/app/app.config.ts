@@ -1,7 +1,9 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { FakeExpenseRepository } from './features/expenses/repository/fake-expense-repository';
+import { AuthSession } from './core/auth-session';
+import './core/firebase';
+import { FirestoreExpenseRepository } from './features/expenses/repository/firestore-expense-repository';
 import { ExpenseService } from './features/expenses/services/expense-service';
 
 export const appConfig: ApplicationConfig = {
@@ -10,7 +12,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     {
       provide: ExpenseService,
-      useFactory: () => new ExpenseService(new FakeExpenseRepository()),
+      deps: [AuthSession],
+      useFactory: (session: AuthSession) =>
+        new ExpenseService(new FirestoreExpenseRepository(session)),
     },
   ],
 };

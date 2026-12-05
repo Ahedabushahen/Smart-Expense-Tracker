@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthSession } from '../../../core/auth-session';
 import { ExpenseForm } from '../components/expense-form';
 import { ExpenseList } from '../components/expense-list';
 import { ExpenseTotals } from '../components/expense-totals';
@@ -13,6 +15,8 @@ import { CurrencyTotal, ExpenseService } from '../services/expense-service';
 })
 export class ExpensePage {
   private readonly expensesService = inject(ExpenseService);
+  private readonly session = inject(AuthSession);
+  private readonly router = inject(Router);
 
   protected readonly year = signal(new Date().getFullYear());
   protected readonly month = signal(new Date().getMonth() + 1);
@@ -61,6 +65,11 @@ export class ExpensePage {
       id: crypto.randomUUID(),
     });
     await this.load();
+  }
+
+  protected async signOut(): Promise<void> {
+    await this.session.signOut();
+    await this.router.navigateByUrl('/sign-in');
   }
 
   private async load(): Promise<void> {

@@ -1,0 +1,17 @@
+<main>
+  <h1>Sign in</h1>
+  <p>Sign in with your Google account. A Google window will open so you can choose an account and accept.</p>
+
+  @if (currentUser(); as user) {
+    <p class="user">Signed in as {{ user.uid }}</p>
+    <button type="button" (click)="signOut()">Sign out</button>
+  } @else {
+    <button type="button" [disabled]="signingIn()" (click)="signInWithGoogle()">
+      {{ signingIn() ? 'Signing in…' : 'Sign in with Google' }}
+    </button>
+  }
+
+  @if (error(); as message) {
+    <p class="error">{{ message }}</p>
+  }
+</main>
