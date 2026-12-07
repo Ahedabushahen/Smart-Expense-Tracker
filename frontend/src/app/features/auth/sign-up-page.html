@@ -1,0 +1,67 @@
+<main>
+  <h1>Create an account</h1>
+  <p>Register with your email and password. You can also use Google from the sign-in page.</p>
+
+  <form (submit)="createAccount($event)">
+    <label>
+      Full name
+      <input
+        name="fullName"
+        type="text"
+        autocomplete="name"
+        [value]="fullName()"
+        [disabled]="busy()"
+        (input)="fullName.set(inputValue($event))"
+      />
+    </label>
+
+    <label>
+      Email
+      <input
+        name="email"
+        type="email"
+        autocomplete="email"
+        [value]="email()"
+        [disabled]="busy()"
+        (input)="email.set(inputValue($event))"
+      />
+    </label>
+
+    <label>
+      Password
+      <input
+        name="password"
+        type="password"
+        autocomplete="new-password"
+        [value]="password()"
+        [disabled]="busy()"
+        (input)="password.set(inputValue($event))"
+      />
+    </label>
+
+    <label>
+      Confirm password
+      <input
+        name="confirmPassword"
+        type="password"
+        autocomplete="new-password"
+        [value]="confirmPassword()"
+        [disabled]="busy()"
+        (input)="confirmPassword.set(inputValue($event))"
+      />
+    </label>
+
+    <button type="submit" [disabled]="busy()">
+      {{ busy() ? 'Creating account…' : 'Create account' }}
+    </button>
+  </form>
+
+  <p class="switch">
+    Already have an account?
+    <a routerLink="/sign-in">Sign in</a>
+  </p>
+
+  @if (error(); as message) {
+    <p class="error">{{ message }}</p>
+  }
+</main>

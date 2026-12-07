@@ -1,15 +1,47 @@
 <main>
   <h1>Sign in</h1>
-  <p>Sign in with your Google account. A Google window will open so you can choose an account and accept.</p>
+  <p>Use your email and password, or continue with Google.</p>
 
-  @if (currentUser(); as user) {
-    <p class="user">Signed in as {{ user.uid }}</p>
-    <button type="button" (click)="signOut()">Sign out</button>
-  } @else {
-    <button type="button" [disabled]="signingIn()" (click)="signInWithGoogle()">
-      {{ signingIn() ? 'Signing in…' : 'Sign in with Google' }}
+  <form (submit)="signInWithEmail($event)">
+    <label>
+      Email
+      <input
+        name="email"
+        type="email"
+        autocomplete="email"
+        [value]="email()"
+        [disabled]="busy()"
+        (input)="email.set(inputValue($event))"
+      />
+    </label>
+
+    <label>
+      Password
+      <input
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        [value]="password()"
+        [disabled]="busy()"
+        (input)="password.set(inputValue($event))"
+      />
+    </label>
+
+    <button type="submit" [disabled]="busy()">
+      {{ busy() ? 'Signing in…' : 'Sign in' }}
     </button>
-  }
+  </form>
+
+  <div class="divider" aria-hidden="true"><span>or</span></div>
+
+  <button type="button" class="google" [disabled]="busy()" (click)="signInWithGoogle()">
+    {{ busy() ? 'Signing in…' : 'Sign in with Google' }}
+  </button>
+
+  <p class="switch">
+    New here?
+    <a routerLink="/sign-up">Create an account</a>
+  </p>
 
   @if (error(); as message) {
     <p class="error">{{ message }}</p>
