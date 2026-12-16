@@ -72,3 +72,10 @@ form {
   text-align: center;
   color: var(--muted);
 }
+
+.legal {
+  margin: 1.25rem 0 0;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--muted);
+}

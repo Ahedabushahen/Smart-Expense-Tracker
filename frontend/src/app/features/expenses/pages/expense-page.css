@@ -133,3 +133,11 @@ h1 {
     top: 5rem;
   }
 }
+
+.site-footer {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 2rem;
+  font-size: 0.875rem;
+  text-align: center;
+}

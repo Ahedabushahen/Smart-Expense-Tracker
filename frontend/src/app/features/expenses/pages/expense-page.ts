@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthSession } from '../../../core/auth-session';
 import { MonthInsightPanel } from '../../ai/components/month-insight-panel';
 import { MonthInsight } from '../../ai/models/month-insight';
@@ -14,7 +14,15 @@ import { CurrencyTotal, ExpenseService } from '../services/expense-service';
 
 @Component({
   selector: 'app-expense-page',
-  imports: [ExpenseForm, ExpenseList, ExpenseTotals, MonthInsightPanel, MonthPicker, YearOverview],
+  imports: [
+    ExpenseForm,
+    ExpenseList,
+    ExpenseTotals,
+    MonthInsightPanel,
+    MonthPicker,
+    RouterLink,
+    YearOverview,
+  ],
   templateUrl: './expense-page.html',
   styleUrl: './expense-page.css',
 })

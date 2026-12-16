@@ -7,6 +7,13 @@ service cloud.firestore {
       allow create, update: if isOwner(userId) && isValidExpense(request.resource.data);
       allow delete: if isOwner(userId);
     }
+
+    // The record that this person accepted the terms. Only they can read or write it,
+    // and it cannot be deleted, so there is always proof of what they agreed to.
+    match /users/{userId}/legal/terms {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidTermsAcceptance(request.resource.data);
+    }
   }
 }
 
@@ -26,4 +33,15 @@ function isValidExpense(data) {
     && data.note is string
     && data.spentOn is string
     && data.spentOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+}
+
+function isValidTermsAcceptance(data) {
+  return data.keys().hasOnly(['version', 'acceptedAt'])
+    && data.keys().hasAll(['version', 'acceptedAt'])
+    && data.version is string
+    && data.version.size() > 0
+    && data.version.size() <= 40
+    && data.acceptedAt is string
+    && data.acceptedAt.size() > 0
+    && data.acceptedAt.size() <= 40;
 }

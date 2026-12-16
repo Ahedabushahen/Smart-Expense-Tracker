@@ -1,0 +1,37 @@
+<main>
+  <div class="card panel">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">₪</span>
+      <span class="brand-name">Smart Expense Tracker</span>
+    </div>
+
+    <h1>Before you continue</h1>
+    <p class="lead">Please read and accept our Terms of Use and Privacy. The main points:</p>
+
+    <ul class="points">
+      <li>The app records and summarises <strong>your own</strong> spending. It is not financial, tax, or legal advice.</li>
+      <li>Your expenses are stored with Google Firebase and are not visible to other users. We do not sell your data.</li>
+      <li>Receipt scanning and category suggestions are automatic and can be wrong. Nothing is saved until you confirm it.</li>
+      <li>You can delete expenses at any time and download your data as a CSV file.</li>
+    </ul>
+
+    <p class="read">
+      <a href="/terms" target="_blank" rel="noopener">Read the full Terms of Use and Privacy</a>
+      <span class="meta">(updated {{ updatedOn }})</span>
+    </p>
+
+    <label class="agree">
+      <input type="checkbox" name="agree" [checked]="agreed()" [disabled]="busy()" (change)="setAgreed($event)" />
+      <span>I have read and agree to the Terms of Use and Privacy.</span>
+    </label>
+
+    @if (error(); as message) {
+      <p class="alert alert-error" role="alert">{{ message }}</p>
+    }
+
+    <button type="button" class="btn btn-primary btn-block" [disabled]="!agreed() || busy()" (click)="accept()">
+      {{ busy() ? 'Saving…' : 'Agree and continue' }}
+    </button>
+    <button type="button" class="btn btn-ghost btn-block" [disabled]="busy()" (click)="signOut()">Sign out instead</button>
+  </div>
+</main>

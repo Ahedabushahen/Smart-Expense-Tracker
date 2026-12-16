@@ -1,0 +1,47 @@
+<header class="topbar no-print">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">₪</span>
+      <span class="brand-name">Smart Expense Tracker</span>
+    </div>
+    <a routerLink="/" class="btn btn-secondary btn-sm">Back to the app</a>
+  </div>
+</header>
+
+<main>
+  <article class="card">
+    <h1>Terms of Use and Privacy</h1>
+    <p class="meta">Version {{ version }} · Last updated {{ updatedOn }}</p>
+
+    <nav aria-label="Sections" class="contents no-print">
+      <ol>
+        @for (section of sections; track section.id) {
+          <li><a [href]="'#' + section.id" (click)="$event.preventDefault(); jumpTo(section.id)">{{ section.title }}</a></li>
+        }
+      </ol>
+    </nav>
+
+    @for (section of sections; track section.id; let index = $index) {
+      <section [id]="section.id">
+        <h2>{{ index + 1 }}. {{ section.title }}</h2>
+        @for (paragraph of section.paragraphs; track paragraph) {
+          <p>{{ paragraph }}</p>
+        }
+        @if (section.bullets; as bullets) {
+          <ul>
+            @for (bullet of bullets; track bullet) {
+              <li>{{ bullet }}</li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @if (contactEmail) {
+      <section id="contact">
+        <h2>{{ sections.length + 1 }}. Contact</h2>
+        <p>Questions about these terms or your data: <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>.</p>
+      </section>
+    }
+  </article>
+</main>

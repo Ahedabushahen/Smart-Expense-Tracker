@@ -12,6 +12,8 @@ import { PhotoReceiptService } from './features/ai/services/photo-receipt-servic
 import { ReceiptScanService } from './features/ai/services/receipt-scan-service';
 import { FirestoreExpenseRepository } from './features/expenses/repository/firestore-expense-repository';
 import { ExpenseService } from './features/expenses/services/expense-service';
+import { FirestoreTermsAcceptanceRepository } from './features/legal/repository/firestore-terms-acceptance-repository';
+import { TermsAcceptanceService } from './features/legal/services/terms-acceptance-service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -22,6 +24,12 @@ export const appConfig: ApplicationConfig = {
       deps: [AuthSession],
       useFactory: (session: AuthSession) =>
         new ExpenseService(new FirestoreExpenseRepository(session)),
+    },
+    {
+      provide: TermsAcceptanceService,
+      deps: [AuthSession],
+      useFactory: (session: AuthSession) =>
+        new TermsAcceptanceService(new FirestoreTermsAcceptanceRepository(session)),
     },
     {
       provide: AiSuggestionService,
