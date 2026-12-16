@@ -13,6 +13,28 @@ export class ExpenseService {
     return this.repository.add(expense);
   }
 
+  /** Saves changes to an existing expense. Invalid data is rejected before it reaches the repository. */
+  async update(expense: Expense): Promise<Expense> {
+    if (expense.id.trim() === '') {
+      throw new Error('Only a saved expense can be edited.');
+    }
+
+    const errors = this.validate(expense);
+    if (errors.length > 0) {
+      throw new Error(errors[0]);
+    }
+
+    return this.repository.update(expense);
+  }
+
+  async remove(id: string): Promise<void> {
+    if (id.trim() === '') {
+      throw new Error('Only a saved expense can be deleted.');
+    }
+
+    await this.repository.remove(id);
+  }
+
   async totalsForMonth(year: number, month: number): Promise<CurrencyTotal[]> {
     const expenses = await this.expensesForMonth(year, month);
     const totals = new Map<string, number>();
@@ -34,6 +56,31 @@ export class ExpenseService {
     const expenses = await this.repository.list();
     const monthKey = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
     return expenses.filter((expense) => expense.spentOn.slice(0, 7) === monthKey);
+  }
+
+  async expensesForYear(year: number): Promise<Expense[]> {
+    if (!Number.isInteger(year)) {
+      return [];
+    }
+
+    const expenses = await this.repository.list();
+    const prefix = `${String(year).padStart(4, '0')}-`;
+    return expenses.filter((expense) => expense.spentOn.startsWith(prefix));
+  }
+
+  /** Every year that has at least one expense, newest first. */
+  async yearsWithExpenses(): Promise<number[]> {
+    const expenses = await this.repository.list();
+    const years = new Set<number>();
+
+    for (const expense of expenses) {
+      const year = Number(expense.spentOn.slice(0, 4));
+      if (Number.isInteger(year)) {
+        years.add(year);
+      }
+    }
+
+    return [...years].sort((left, right) => right - left);
   }
 
   validate(expense: Expense): string[] {

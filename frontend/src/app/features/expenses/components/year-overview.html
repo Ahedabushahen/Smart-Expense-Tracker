@@ -1,0 +1,316 @@
+<section class="overview" aria-label="Year overview">
+  <div class="head">
+    <div>
+      <h2>Your {{ year() }} in numbers</h2>
+      <p class="hint no-print">Click a month or a category to look closer.</p>
+    </div>
+
+    <div class="controls no-print">
+      @if (report().currencies.length > 1) {
+        <label class="select-label">
+          <span>Currency</span>
+          <select
+            name="currency"
+            [value]="report().currency"
+            (change)="selectCurrency($any($event.target).value)"
+          >
+            @for (currency of report().currencies; track currency) {
+              <option [value]="currency" [selected]="currency === report().currency">
+                {{ currency }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+
+      <div class="year-picker" role="group" aria-label="Choose year">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-label="Previous year"
+          (click)="stepYear(-1)"
+        >
+          ‹
+        </button>
+        <select name="year" aria-label="Year" (change)="selectYear($any($event.target).value)">
+          @for (option of yearOptions(); track option) {
+            <option [value]="option" [selected]="option === year()">{{ option }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-label="Next year"
+          (click)="stepYear(1)"
+        >
+          ›
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        [disabled]="expenses().length === 0"
+        (click)="exportCsv()"
+      >
+        Download CSV
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        [disabled]="expenses().length === 0"
+        (click)="print()"
+      >
+        Print / save as PDF
+      </button>
+    </div>
+  </div>
+
+  @if (report().count === 0) {
+    <div class="card empty">
+      <p>No expenses recorded in {{ year() }}.</p>
+      <p>Pick another year, or add expenses in the Month view.</p>
+    </div>
+  } @else {
+    <ul class="stats">
+      <li class="stat main">
+        <span class="label">Spent in {{ year() }}</span>
+        <strong class="value">{{ money(report().totalMinor) }}</strong>
+        <span class="note"
+          >{{ report().count }} {{ report().count === 1 ? 'expense' : 'expenses' }}</span
+        >
+      </li>
+      @if (comparison(); as change) {
+        <li class="stat">
+          <span class="label">Compared with {{ change.previousYear }}</span>
+          <strong class="value" [class.up]="trend() === 'up'" [class.down]="trend() === 'down'">
+            {{ signedPercent(change.changeRatio) }}
+          </strong>
+          <span class="note"
+            >{{ money(change.previousTotalMinor) }} in {{ change.previousYear }}</span
+          >
+        </li>
+      }
+      <li class="stat">
+        <span class="label">Monthly average</span>
+        <strong class="value">{{ money(report().averageMinor) }}</strong>
+        <span class="note">over months with spending</span>
+      </li>
+      @if (report().perDayMinor > 0) {
+        <li class="stat">
+          <span class="label">Per day</span>
+          <strong class="value">{{ money(report().perDayMinor) }}</strong>
+          <span class="note">on average</span>
+        </li>
+      }
+      @if (report().peakMonth; as peak) {
+        <li class="stat">
+          <span class="label">Busiest month</span>
+          <strong class="value">{{ peakName() }}</strong>
+          <span class="note">{{ money(peak.amountMinor) }}</span>
+        </li>
+      }
+    </ul>
+
+    @if (highlights().length > 0) {
+      <section class="card highlights" aria-label="Highlights">
+        <h3>Highlights</h3>
+        <ul>
+          @for (sentence of highlights(); track sentence) {
+            <li>{{ sentence }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    <div class="charts">
+      <section class="card" aria-label="Spending by month">
+        <div class="chart-head">
+          <h3>
+            Spending by month
+            @if (focus(); as category) {
+              <span class="focus-chip">
+                {{ category }}
+                <button
+                  type="button"
+                  class="no-print"
+                  aria-label="Show all categories"
+                  (click)="clearCategory()"
+                >
+                  ✕
+                </button>
+              </span>
+            }
+          </h3>
+
+          @if (comparison(); as change) {
+            <label class="compare no-print">
+              <input
+                type="checkbox"
+                name="compare"
+                [checked]="compare()"
+                (change)="toggleCompare($any($event.target).checked)"
+              />
+              Compare with {{ change.previousYear }}
+            </label>
+          }
+        </div>
+
+        <div class="bar-chart">
+          <div class="axis" aria-hidden="true">
+            @for (line of gridlines(); track line.percent) {
+              <div class="gridline" [style.bottom.%]="line.percent">
+                <span>{{ line.label }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="bars">
+            @for (bar of bars(); track bar.month) {
+              <button
+                type="button"
+                class="column"
+                [class.peak]="bar.peak"
+                [class.current]="bar.current"
+                [attr.aria-label]="bar.description + '. Open this month.'"
+                [title]="bar.description"
+                (click)="openMonth(bar.month)"
+              >
+                <span class="track">
+                  <span
+                    class="bar"
+                    [class.empty]="bar.amountMinor === 0"
+                    [style.height.%]="bar.percent"
+                  ></span>
+                  @if (bar.previousPercent !== null) {
+                    <span class="previous" [style.bottom.%]="bar.previousPercent"></span>
+                  }
+                </span>
+                <span class="month-name">{{ monthNames[bar.month - 1].short }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (compare() && comparison()) {
+          <p class="legend-note"><span class="previous-key"></span> {{ year() - 1 }}</p>
+        }
+      </section>
+
+      <section class="card" aria-label="Spending by category">
+        <h3>Where the money went</h3>
+
+        <div class="donut-wrap">
+          <div
+            class="donut"
+            role="img"
+            [attr.aria-label]="donutDescription()"
+            [style.background]="donut()"
+          >
+            <div class="hole">
+              <span>Total</span>
+              <strong>{{ money(report().totalMinor) }}</strong>
+            </div>
+          </div>
+
+          <ul class="legend">
+            @for (slice of slices(); track slice.category) {
+              <li>
+                <button
+                  type="button"
+                  class="legend-row"
+                  [class.active]="focus() === slice.category"
+                  [disabled]="!slice.selectable"
+                  [attr.aria-pressed]="focus() === slice.category"
+                  [attr.title]="
+                    slice.selectable
+                      ? 'Show only ' + slice.category + ' in the monthly chart'
+                      : null
+                  "
+                  (click)="toggleCategory(slice.category)"
+                >
+                  <span class="swatch" [style.background]="slice.color"></span>
+                  <span class="name">{{ slice.category }}</span>
+                  <span class="amount">{{ money(slice.amountMinor) }}</span>
+                  <span class="share">{{ percent(slice.share) }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-label="Largest expenses">
+      <h3>Largest expenses</h3>
+      <ol class="largest">
+        @for (item of report().largest; track item.id) {
+          <li>
+            <span class="date">{{ item.spentOn }}</span>
+            <span class="what">
+              <strong>{{ item.category }}</strong>
+              @if (item.note) {
+                <span class="note-text">{{ item.note }}</span>
+              }
+            </span>
+            <strong class="amount">{{ money(item.amountMinor) }}</strong>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="card" aria-label="Category by month">
+      <h3>
+        Category by month <span class="unit">amounts in {{ report().currency }}</span>
+      </h3>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Category</th>
+              @for (name of monthNames; track name.long) {
+                <th scope="col">{{ name.short }}</th>
+              }
+              <th scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of table().rows; track row.category) {
+              <tr [class.active]="focus() === row.category">
+                <th scope="row">
+                  <button
+                    type="button"
+                    class="row-button"
+                    [attr.aria-pressed]="focus() === row.category"
+                    (click)="toggleCategory(row.category)"
+                  >
+                    {{ row.category }}
+                  </button>
+                </th>
+                @for (cell of row.cells; track $index) {
+                  <td
+                    [class.zero]="cell.amountMinor === 0"
+                    [style.background]="'rgb(79 70 229 / ' + cell.heat + ')'"
+                  >
+                    {{ whole(cell.amountMinor) }}
+                  </td>
+                }
+                <td class="total">{{ whole(row.totalMinor) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              @for (amount of table().totals; track $index) {
+                <td class="total" [class.zero]="amount === 0">{{ whole(amount) }}</td>
+              }
+              <td class="total">{{ whole(report().totalMinor) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
+</section>

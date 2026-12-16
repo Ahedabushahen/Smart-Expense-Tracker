@@ -1,0 +1,12 @@
+<section class="insight card" aria-label="Month insight">
+  <span class="badge">✨ AI insight</span>
+  @if (error(); as message) {
+    <p class="alert alert-error">{{ message }}</p>
+  } @else if (insight(); as current) {
+    <h2>{{ current.headline }}</h2>
+    <p>{{ current.summary }}</p>
+    @if (current.topCategory !== '') {
+      <p class="top">Top category: <strong>{{ current.topCategory }}</strong></p>
+    }
+  }
+</section>

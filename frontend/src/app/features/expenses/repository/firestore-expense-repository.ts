@@ -1,8 +1,10 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   setDoc,
+  updateDoc,
   type Firestore,
 } from 'firebase/firestore';
 import { AuthSession } from '../../../core/auth-session';
@@ -36,18 +38,24 @@ export class FirestoreExpenseRepository implements ExpenseRepository {
   }
 
   async add(expense: Expense): Promise<Expense> {
-    const uid = this.requireUid();
-    const reference = doc(this.db, 'users', uid, 'expenses', expense.id);
-    const fields: ExpenseFields = {
-      amountMinor: expense.amountMinor,
-      currency: expense.currency,
-      category: expense.category,
-      note: expense.note,
-      spentOn: expense.spentOn,
-    };
+    const reference = this.reference(expense.id);
 
-    await setDoc(reference, fields);
+    await setDoc(reference, toFields(expense));
     return expense;
+  }
+
+  async update(expense: Expense): Promise<Expense> {
+    // updateDoc fails when the expense does not exist, so an edit can never create a new one.
+    await updateDoc(this.reference(expense.id), { ...toFields(expense) });
+    return expense;
+  }
+
+  async remove(id: string): Promise<void> {
+    await deleteDoc(this.reference(id));
+  }
+
+  private reference(id: string) {
+    return doc(this.db, 'users', this.requireUid(), 'expenses', id);
   }
 
   private requireUid(): string {
@@ -57,4 +65,14 @@ export class FirestoreExpenseRepository implements ExpenseRepository {
     }
     return uid;
   }
+}
+
+function toFields(expense: Expense): ExpenseFields {
+  return {
+    amountMinor: expense.amountMinor,
+    currency: expense.currency,
+    category: expense.category,
+    note: expense.note,
+    spentOn: expense.spentOn,
+  };
 }

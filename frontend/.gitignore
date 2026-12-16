@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Tesseract language files that OCR tools drop in the working folder
+*.traineddata

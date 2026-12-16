@@ -6,6 +6,11 @@ import { User } from 'firebase/auth';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthSession } from './core/auth-session';
+import { FakeAiSuggestionRepository } from './features/ai/repository/fake-ai-suggestion-repository';
+import { AiSuggestionService } from './features/ai/services/ai-suggestion-service';
+import { PdfReceiptService } from './features/ai/services/pdf-receipt-service';
+import { PhotoReceiptService } from './features/ai/services/photo-receipt-service';
+import { ReceiptScanService } from './features/ai/services/receipt-scan-service';
 import { FakeExpenseRepository } from './features/expenses/repository/fake-expense-repository';
 import { ExpenseService } from './features/expenses/services/expense-service';
 
@@ -20,6 +25,30 @@ describe('App', () => {
         {
           provide: ExpenseService,
           useFactory: () => new ExpenseService(new FakeExpenseRepository()),
+        },
+        {
+          provide: AiSuggestionService,
+          useFactory: () => new AiSuggestionService(new FakeAiSuggestionRepository()),
+        },
+        {
+          provide: ReceiptScanService,
+          useFactory: () => new ReceiptScanService(),
+        },
+        {
+          provide: PdfReceiptService,
+          useFactory: () =>
+            new PdfReceiptService(
+              { extractText: () => Promise.resolve({ rawText: '', message: '' }) },
+              new ReceiptScanService(),
+            ),
+        },
+        {
+          provide: PhotoReceiptService,
+          useFactory: () =>
+            new PhotoReceiptService(
+              { extractText: () => Promise.resolve('') },
+              new ReceiptScanService(),
+            ),
         },
         {
           provide: AuthSession,

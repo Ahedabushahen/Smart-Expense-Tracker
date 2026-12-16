@@ -1,67 +1,78 @@
 <main>
-  <h1>Create an account</h1>
-  <p>Register with your email and password. You can also use Google from the sign-in page.</p>
+  <div class="card panel">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">₪</span>
+      <span class="brand-name">Smart Expense Tracker</span>
+    </div>
 
-  <form (submit)="createAccount($event)">
-    <label>
-      Full name
-      <input
-        name="fullName"
-        type="text"
-        autocomplete="name"
-        [value]="fullName()"
-        [disabled]="busy()"
-        (input)="fullName.set(inputValue($event))"
-      />
-    </label>
+    <h1>Create an account</h1>
+    <p class="lead">Register with your email and password. You can also use Google from the sign-in page.</p>
 
-    <label>
-      Email
-      <input
-        name="email"
-        type="email"
-        autocomplete="email"
-        [value]="email()"
-        [disabled]="busy()"
-        (input)="email.set(inputValue($event))"
-      />
-    </label>
+    <form (submit)="createAccount($event)">
+      <label class="field">
+        Full name
+        <input
+          name="fullName"
+          type="text"
+          autocomplete="name"
+          placeholder="Your full name"
+          [value]="fullName()"
+          [disabled]="busy()"
+          (input)="fullName.set(inputValue($event))"
+        />
+      </label>
 
-    <label>
-      Password
-      <input
-        name="password"
-        type="password"
-        autocomplete="new-password"
-        [value]="password()"
-        [disabled]="busy()"
-        (input)="password.set(inputValue($event))"
-      />
-    </label>
+      <label class="field">
+        Email
+        <input
+          name="email"
+          type="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [value]="email()"
+          [disabled]="busy()"
+          (input)="email.set(inputValue($event))"
+        />
+      </label>
 
-    <label>
-      Confirm password
-      <input
-        name="confirmPassword"
-        type="password"
-        autocomplete="new-password"
-        [value]="confirmPassword()"
-        [disabled]="busy()"
-        (input)="confirmPassword.set(inputValue($event))"
-      />
-    </label>
+      <label class="field">
+        Password
+        <input
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          placeholder="At least 6 characters"
+          [value]="password()"
+          [disabled]="busy()"
+          (input)="password.set(inputValue($event))"
+        />
+      </label>
 
-    <button type="submit" [disabled]="busy()">
-      {{ busy() ? 'Creating account…' : 'Create account' }}
-    </button>
-  </form>
+      <label class="field">
+        Confirm password
+        <input
+          name="confirmPassword"
+          type="password"
+          autocomplete="new-password"
+          placeholder="Type it again"
+          [value]="confirmPassword()"
+          [disabled]="busy()"
+          (input)="confirmPassword.set(inputValue($event))"
+        />
+      </label>
 
-  <p class="switch">
-    Already have an account?
-    <a routerLink="/sign-in">Sign in</a>
-  </p>
+      @if (error(); as message) {
+        <p class="alert alert-error" role="alert">{{ message }}</p>
+      }
 
-  @if (error(); as message) {
-    <p class="error">{{ message }}</p>
-  }
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="busy()">
+        {{ busy() ? 'Creating account…' : 'Create account' }}
+      </button>
+    </form>
+
+    <p class="switch">
+      Already have an account?
+      <a routerLink="/sign-in">Sign in</a>
+    </p>
+  </div>
 </main>

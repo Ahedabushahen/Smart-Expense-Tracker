@@ -1,43 +1,113 @@
-<form (submit)="submit($event)">
-  <h2>Add an expense</h2>
+<form class="card" (submit)="submit($event)">
+  <h2>{{ editing() ? 'Edit expense' : 'Add an expense' }}</h2>
 
-  <label>
-    Amount
+  @if (!editing()) {
+    <app-receipt-scan (scanned)="applyScan($event)" />
+
+    @if (scanNotice(); as notice) {
+      <p class="alert alert-success" role="status">{{ notice }}</p>
+    }
+
+    @if (scanText(); as text) {
+      <details class="read-text">
+        <summary>Show the text read from {{ scanSource() }}</summary>
+        <pre>{{ text }}</pre>
+      </details>
+    }
+  }
+
+  <div class="row">
+    <label class="field grow">
+      Amount
+      <input
+        name="amount"
+        type="text"
+        inputmode="decimal"
+        placeholder="0.00"
+        [value]="amount()"
+        (input)="amount.set(inputValue($event))"
+      />
+    </label>
+
+    <label class="field">
+      Currency
+      <select [value]="currency()" (change)="currency.set(currencyValue($event))">
+        <option value="ILS">ILS ₪</option>
+        <option value="USD">USD $</option>
+      </select>
+    </label>
+  </div>
+
+  <label class="field">
+    Note
     <input
-      name="amount"
+      name="note"
       type="text"
-      inputmode="decimal"
-      [value]="amount()"
-      (input)="amount.set(inputValue($event))"
+      placeholder="What was it for?"
+      [value]="note()"
+      (input)="note.set(inputValue($event))"
     />
   </label>
 
-  <label>
-    Currency
-    <select [value]="currency()" (change)="currency.set(currencyValue($event))">
-      <option value="ILS">ILS</option>
-      <option value="USD">USD</option>
-    </select>
-  </label>
-
-  <label>
+  <label class="field">
     Category
-    <input name="category" type="text" [value]="category()" (input)="category.set(inputValue($event))" />
+    <input
+      name="category"
+      type="text"
+      list="category-list"
+      placeholder="Pick a category or type your own"
+      [value]="category()"
+      (input)="category.set(inputValue($event))"
+    />
+    <datalist id="category-list">
+      @for (name of categories; track name) {
+        <option [value]="name"></option>
+      }
+    </datalist>
   </label>
 
-  <label>
-    Note
-    <input name="note" type="text" [value]="note()" (input)="note.set(inputValue($event))" />
-  </label>
+  <div class="suggest">
+    <button type="button" class="btn btn-secondary btn-sm" [disabled]="suggesting()" (click)="suggestCategory()">
+      {{ suggesting() ? 'Thinking…' : '✨ Suggest category' }}
+    </button>
 
-  <label>
+    @if (suggestion(); as suggestion) {
+      @if (suggestion.options.length > 0) {
+        <p class="hint">Tap the category that fits:</p>
+        <div class="chips">
+          @for (option of suggestion.options; track option.category) {
+            <button type="button" class="chip" [title]="option.message" (click)="chooseOption(option)">
+              {{ option.category }}
+              <span class="percent">{{ (option.confidence * 100).toFixed(0) }}%</span>
+            </button>
+          }
+          <button type="button" class="btn btn-ghost btn-sm" (click)="dismissSuggestion()">Ignore</button>
+        </div>
+      } @else {
+        <p class="hint">{{ suggestion.message }} Pick a category from the list above.</p>
+      }
+    }
+
+    @if (suggestionError(); as message) {
+      <p class="alert alert-error">{{ message }}</p>
+    }
+  </div>
+
+  <label class="field">
     Spent on
     <input name="spentOn" type="date" [value]="spentOn()" (input)="spentOn.set(inputValue($event))" />
   </label>
 
-  <button type="submit">Add expense</button>
-
   @for (error of errors(); track error) {
-    <p class="error">{{ error }}</p>
+    <p class="alert alert-error">{{ error }}</p>
+  }
+
+  @if (editing()) {
+    <div class="edit-actions">
+      <button type="submit" class="btn btn-primary">Save changes</button>
+      <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+    </div>
+  } @else {
+    <button type="submit" class="btn btn-primary btn-block">Add expense</button>
   }
 </form>

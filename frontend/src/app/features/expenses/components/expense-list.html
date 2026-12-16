@@ -1,14 +1,48 @@
 @if (expenses().length === 0) {
-  <p>No expenses for this month.</p>
+  <p class="empty">No expenses for this month.</p>
 } @else {
   <ul>
     @for (expense of expenses(); track expense.id) {
-      <li>
-        <span>{{ expense.spentOn }}</span>
-        <span>{{ expense.category }}</span>
-        <span>{{ expense.note }}</span>
-        <span>{{ expense.currency }}</span>
-        <span>{{ formatCurrency(expense.amountMinor, expense.currency) }}</span>
+      <li [class.editing]="expense.id === editingId()">
+        <div class="row">
+          <div class="main">
+            <span class="chip">{{ expense.category }}</span>
+            <span class="note">{{ expense.note || 'No note' }}</span>
+          </div>
+          <div class="side">
+            <strong class="amount"><span class="currency">{{ expense.currency }}</span> {{ formatCurrency(expense.amountMinor, expense.currency) }}</strong>
+            <span class="date">{{ expense.spentOn }}</span>
+          </div>
+        </div>
+
+        @if (confirmingId() === expense.id) {
+          <div class="confirm" role="alertdialog" aria-label="Confirm delete">
+            <span>Delete this expense? This cannot be undone.</span>
+            <div class="actions">
+              <button type="button" class="btn btn-danger btn-sm" (click)="confirmDelete(expense)">Yes, delete</button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="cancelDelete()">Keep it</button>
+            </div>
+          </div>
+        } @else {
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              [attr.aria-label]="'Edit expense from ' + expense.spentOn"
+              (click)="edit.emit(expense)"
+            >
+              ✏️ Edit
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm danger"
+              [attr.aria-label]="'Delete expense from ' + expense.spentOn"
+              (click)="askToDelete(expense)"
+            >
+              🗑️ Delete
+            </button>
+          </div>
+        }
       </li>
     }
   </ul>

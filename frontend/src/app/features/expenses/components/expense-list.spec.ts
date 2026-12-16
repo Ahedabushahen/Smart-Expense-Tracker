@@ -60,4 +60,97 @@ describe('ExpenseList', () => {
     const compiled = setup([]);
     expect(compiled.textContent).toContain('No expenses for this month.');
   });
+  describe('edit and delete', () => {
+    function setupWithOutputs(expenses: Expense[]) {
+      const fixture = TestBed.createComponent(ExpenseList);
+      fixture.componentRef.setInput('expenses', expenses);
+      const edited: Expense[] = [];
+      const removed: Expense[] = [];
+      fixture.componentInstance.edit.subscribe((expense) => edited.push(expense));
+      fixture.componentInstance.remove.subscribe((expense) => removed.push(expense));
+      fixture.detectChanges();
+      return { fixture, compiled: fixture.nativeElement as HTMLElement, edited, removed };
+    }
+
+    function button(compiled: HTMLElement, row: number, label: string): HTMLButtonElement {
+      const rows = compiled.querySelectorAll('li');
+      return [...rows[row]!.querySelectorAll('button')].find((candidate) =>
+        candidate.textContent?.includes(label),
+      ) as HTMLButtonElement;
+    }
+
+    it('shows Edit and Delete on every row', () => {
+      const { compiled } = setupWithOutputs(marchExpenses);
+
+      expect(compiled.querySelectorAll('li')).toHaveLength(3);
+      for (let row = 0; row < 3; row++) {
+        expect(button(compiled, row, 'Edit')).toBeTruthy();
+        expect(button(compiled, row, 'Delete')).toBeTruthy();
+      }
+    });
+
+    it('emits the expense of the row whose Edit was pressed', () => {
+      const { compiled, edited } = setupWithOutputs(marchExpenses);
+
+      button(compiled, 1, 'Edit').click();
+
+      expect(edited).toEqual([marchExpenses[1]]);
+    });
+
+    it('asks before deleting and does not delete on the first press', () => {
+      const { fixture, compiled, removed } = setupWithOutputs(marchExpenses);
+
+      button(compiled, 0, 'Delete').click();
+      fixture.detectChanges();
+
+      expect(compiled.textContent).toContain('Delete this expense?');
+      expect(removed).toEqual([]);
+    });
+
+    it('deletes only after the person confirms', () => {
+      const { fixture, compiled, removed } = setupWithOutputs(marchExpenses);
+
+      button(compiled, 2, 'Delete').click();
+      fixture.detectChanges();
+      button(compiled, 2, 'Yes, delete').click();
+      fixture.detectChanges();
+
+      expect(removed).toEqual([marchExpenses[2]]);
+      expect(compiled.textContent).not.toContain('Delete this expense?');
+    });
+
+    it('keeps the expense when the person backs out', () => {
+      const { fixture, compiled, removed } = setupWithOutputs(marchExpenses);
+
+      button(compiled, 0, 'Delete').click();
+      fixture.detectChanges();
+      button(compiled, 0, 'Keep it').click();
+      fixture.detectChanges();
+
+      expect(removed).toEqual([]);
+      expect(compiled.textContent).not.toContain('Delete this expense?');
+      expect(button(compiled, 0, 'Delete')).toBeTruthy();
+    });
+
+    it('asks about only one row at a time', () => {
+      const { fixture, compiled } = setupWithOutputs(marchExpenses);
+
+      button(compiled, 0, 'Delete').click();
+      fixture.detectChanges();
+      button(compiled, 1, 'Delete').click();
+      fixture.detectChanges();
+
+      expect(compiled.querySelectorAll('[role="alertdialog"]')).toHaveLength(1);
+    });
+
+    it('highlights the row that is being edited', () => {
+      const { fixture, compiled } = setupWithOutputs(marchExpenses);
+
+      fixture.componentRef.setInput('editingId', 'exp-2');
+      fixture.detectChanges();
+
+      const rows = [...compiled.querySelectorAll('li')];
+      expect(rows.map((row) => row.classList.contains('editing'))).toEqual([false, true, false]);
+    });
+  });
 });

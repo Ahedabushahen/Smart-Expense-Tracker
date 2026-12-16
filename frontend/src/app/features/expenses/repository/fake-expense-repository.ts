@@ -63,4 +63,23 @@ export class FakeExpenseRepository implements ExpenseRepository {
     this.expenses.push(expense);
     return Promise.resolve(expense);
   }
+
+  update(expense: Expense): Promise<Expense> {
+    const index = this.expenses.findIndex((saved) => saved.id === expense.id);
+    if (index === -1) {
+      return Promise.reject(new Error('That expense no longer exists.'));
+    }
+
+    this.expenses[index] = expense;
+    return Promise.resolve(expense);
+  }
+
+  remove(id: string): Promise<void> {
+    const index = this.expenses.findIndex((saved) => saved.id === id);
+    if (index !== -1) {
+      this.expenses.splice(index, 1);
+    }
+
+    return Promise.resolve();
+  }
 }

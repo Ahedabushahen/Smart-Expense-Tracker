@@ -1,0 +1,28 @@
+<div class="backdrop" role="dialog" aria-modal="true" aria-label="Take a photo of the receipt">
+  <div class="sheet">
+    <h3>Take a photo of the receipt</h3>
+
+    @if (error(); as message) {
+      <p class="alert alert-error">{{ message }}</p>
+    } @else {
+      <div class="stage">
+        <video #video playsinline muted></video>
+        @if (!ready()) {
+          <p class="loading">Opening the camera…</p>
+        }
+      </div>
+      <p class="hint">Lay the receipt flat, in good light, and fit the whole receipt in the frame.</p>
+    }
+
+    <div class="actions">
+      @if (!error()) {
+        <button type="button" class="btn btn-primary" [disabled]="!ready()" (click)="capture()">
+          Take photo
+        </button>
+      }
+      <button type="button" class="btn btn-secondary" (click)="close()">
+        {{ error() ? 'Close' : 'Cancel' }}
+      </button>
+    </div>
+  </div>
+</div>

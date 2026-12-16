@@ -1,0 +1,59 @@
+<section class="scan">
+  <div class="intro">
+    <h3>Scan a receipt</h3>
+    <p>Add a PDF or a photo and the form fills itself in. You check it before anything is saved.</p>
+  </div>
+
+  <div class="options">
+    <button type="button" class="option" [disabled]="working()" (click)="pdf.click()">
+      <span class="icon" aria-hidden="true">📄</span>
+      <span class="label">Upload PDF</span>
+    </button>
+    <button type="button" class="option" [disabled]="working()" (click)="openCamera()">
+      <span class="icon" aria-hidden="true">📷</span>
+      <span class="label">Take photo</span>
+    </button>
+    <button type="button" class="option" [disabled]="working()" (click)="photo.click()">
+      <span class="icon" aria-hidden="true">🖼️</span>
+      <span class="label">Choose photo</span>
+    </button>
+  </div>
+
+  <input
+    #pdf
+    class="hidden"
+    name="receiptPdf"
+    type="file"
+    accept="application/pdf,.pdf"
+    (change)="pdfChosen($event)"
+  />
+  <input
+    #photo
+    class="hidden"
+    name="receiptPhoto"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    (change)="photoChosen($event)"
+  />
+
+  @if (fileName(); as name) {
+    <div class="chosen">
+      @if (previewUrl(); as url) {
+        <img [src]="url" alt="Receipt photo preview" />
+      }
+      <span class="file-name">{{ name }}</span>
+    </div>
+  }
+
+  @if (working()) {
+    <p class="alert alert-info" role="status">{{ workingLabel() }}</p>
+  }
+
+  @if (error(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+</section>
+
+@if (cameraOpen()) {
+  <app-camera-capture (captured)="cameraCaptured($event)" (closed)="cameraOpen.set(false)" />
+}

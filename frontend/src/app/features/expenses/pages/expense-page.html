@@ -1,16 +1,69 @@
-<main>
-  <header>
-    <h1>Expenses</h1>
-    <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
-  </header>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">₪</span>
+      <span class="brand-name">Smart Expense Tracker</span>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="signOut()">Sign out</button>
+  </div>
+</header>
 
-  <div class="month">
-    <button type="button" (click)="previousMonth()">Previous month</button>
-    <p>{{ monthLabel() }}</p>
-    <button type="button" (click)="nextMonth()">Next month</button>
+<main>
+  <div class="page-head">
+    <div>
+      <h1>Expenses</h1>
+      <p class="subtitle">Track what you spend and let the AI help with the rest.</p>
+    </div>
+
+    <div class="controls no-print">
+      <div class="view-toggle" role="group" aria-label="Choose view">
+        <button type="button" [class.active]="view() === 'month'" [attr.aria-pressed]="view() === 'month'" (click)="showMonthView()">Month</button>
+        <button type="button" [class.active]="view() === 'year'" [attr.aria-pressed]="view() === 'year'" (click)="showYearView()">Year overview</button>
+      </div>
+
+      @if (view() === 'month') {
+        <button type="button" class="btn btn-secondary btn-sm" [disabled]="isThisMonth()" (click)="goToThisMonth()">This month</button>
+        <app-month-picker [year]="year()" [month]="month()" (chosen)="goToMonth($event)" />
+      }
+    </div>
   </div>
 
-  <app-expense-totals [totals]="totals()" />
-  <app-expense-list [expenses]="expenses()" />
-  <app-expense-form [defaultSpentOn]="defaultSpentOn()" (added)="addExpense($event)" />
+@if (view() === 'month') {
+  <section class="summary">
+    <app-expense-totals [totals]="totals()" />
+    <app-month-insight-panel [insight]="insight()" [error]="insightError()" />
+  </section>
+
+  <div class="columns">
+    <section class="card list-card">
+      <h2>Transactions</h2>
+      @if (actionError(); as message) {
+        <p class="alert alert-error" role="alert">{{ message }}</p>
+      }
+      <app-expense-list
+        [expenses]="expenses()"
+        [editingId]="editing()?.id ?? null"
+        (edit)="startEdit($event)"
+        (remove)="removeExpense($event)"
+      />
+    </section>
+
+    <app-expense-form
+      [defaultSpentOn]="defaultSpentOn()"
+      [editing]="editing()"
+      (added)="addExpense($event)"
+      (saved)="saveExpense($event)"
+      (cancelled)="cancelEdit()"
+    />
+  </div>
+} @else {
+  <app-year-overview
+    [expenses]="yearExpenses()"
+    [previousExpenses]="previousYearExpenses()"
+    [year]="reportYear()"
+    [years]="yearsWithData()"
+    (yearChange)="changeReportYear($event)"
+    (monthSelected)="goToMonth($event)"
+  />
+}
 </main>
