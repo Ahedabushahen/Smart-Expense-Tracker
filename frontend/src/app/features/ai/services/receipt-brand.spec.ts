@@ -64,4 +64,21 @@ describe('readReceiptBrand', () => {
 
     expect(readReceiptBrand(lines)).toBe('');
   });
+
+  it('never uses the customer ("לכבוד", "To:", "Bill to:") as the shop', () => {
+    expect(readReceiptBrand('לכבוד:\nעהד אבו שאהין\nמאת:\nהמכללה האקדמית תל חי')).toBe('המכללה האקדמית תל חי');
+    expect(readReceiptBrand('לכבוד:\nעהד אבו שאהין\nקפה ארומה\nתאריך 15/03/2026')).toBe('קפה ארומה');
+    expect(readReceiptBrand('Bill to: John Smith\nCafe Aroma')).toBe('Cafe Aroma');
+    expect(readReceiptBrand('To:\nJohn Smith\nCafe Aroma')).toBe('Cafe Aroma');
+  });
+
+  it('prefers the seller written after "From:" or "מאת:"', () => {
+    expect(readReceiptBrand('Invoice 55\nBill to: John Smith\nFrom: Cafe Aroma Ltd\nTotal 30.50')).toBe('Cafe Aroma Ltd');
+    expect(readReceiptBrand('מאת: קפה ארומה\nלכבוד: דני')).toBe('קפה ארומה');
+    expect(readReceiptBrand('מאת\nקפה ארומה')).toBe('קפה ארומה');
+  });
+
+  it('still treats a shop called "To Go" or a line like "Total: 30" as normal text', () => {
+    expect(readReceiptBrand('To Go Cafe\nTotal: 30')).toBe('To Go Cafe');
+  });
 });

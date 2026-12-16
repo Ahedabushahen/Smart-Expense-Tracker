@@ -15,6 +15,19 @@ const fieldLabel =
 // A price in the line means it is an item or total line, not the shop name.
 const priceInLine = /(?<![\d.,])\d+[.,]\d{2}(?![\d.,])/;
 
+// "Who is this document from / to". On an invoice the shop is the seller, never the customer.
+const sellerLabels = new Set([
+  'מאת', 'ספק', 'מוכר', 'שם העסק', 'שם בית העסק', 'בית עסק', 'שם הספק', 'הונפק על ידי', 'הונפק ע"י',
+  'from', 'seller', 'vendor', 'merchant', 'sold by', 'issued by', 'supplier', 'business name', 'billed by',
+]);
+const customerLabels = new Set([
+  'לכבוד', 'לקוח', 'שם הלקוח', 'שם לקוח', 'עבור', 'לידי', 'נמען',
+  'to', 'bill to', 'billed to', 'ship to', 'sold to', 'customer', 'client', 'attn', 'attention', 'issued to',
+]);
+// The words that may stand alone without a colon (printed as "לכבוד" then the name).
+const labelsWithoutColon = new Set(['לכבוד', 'מאת']);
+const sellerSearchLines = 40;
+
 const commonTopLevel = new Set(['www', 'com', 'co', 'org', 'net', 'il', 'io', 'uk', 'gov', 'ac', 'biz', 'info']);
 const mailProviders = new Set(['gmail', 'yahoo', 'hotmail', 'outlook', 'walla', 'icloud', 'live', 'proton', 'protonmail']);
 
@@ -24,13 +37,37 @@ const mailProviders = new Set(['gmail', 'yahoo', 'hotmail', 'outlook', 'walla', 
  * When no line is usable it falls back to the website or email domain, and otherwise returns ''.
  */
 export function readReceiptBrand(text: string): string {
-  const lines = text
+  const allLines = text
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => line !== '')
-    .slice(0, linesToTry);
+    .filter((line) => line !== '');
+
+  const seller = readSeller(allLines.slice(0, sellerSearchLines));
+  if (seller !== '') {
+    return seller.slice(0, maxLength);
+  }
+
+  const lines = allLines.slice(0, linesToTry);
+  let skipNext = false;
 
   for (const line of lines) {
+    const label = readLabel(line);
+
+    if (label?.kind === 'customer') {
+      // "לכבוד:" alone means the customer's name is on the next line. Skip both.
+      skipNext = label.rest === '';
+      continue;
+    }
+
+    if (skipNext) {
+      skipNext = false;
+      continue;
+    }
+
+    if (label?.kind === 'seller') {
+      continue;
+    }
+
     const brand = cleanBrandLine(line);
     if (brand !== '') {
       return brand.slice(0, maxLength);
@@ -38,6 +75,48 @@ export function readReceiptBrand(text: string): string {
   }
 
   return brandFromDomain(text).slice(0, maxLength);
+}
+
+/** The name written after a seller label ("מאת:", "From:"), on the same line or the one below. */
+function readSeller(lines: string[]): string {
+  for (let index = 0; index < lines.length; index++) {
+    const label = readLabel(lines[index]);
+
+    if (label?.kind !== 'seller') {
+      continue;
+    }
+
+    const candidates = label.rest === '' ? lines.slice(index + 1, index + 3) : [label.rest];
+    for (const candidate of candidates) {
+      if (readLabel(candidate)) {
+        break;
+      }
+
+      const brand = cleanBrandLine(candidate);
+      if (brand !== '') {
+        return brand;
+      }
+    }
+  }
+
+  return '';
+}
+
+function readLabel(line: string): { kind: 'seller' | 'customer'; rest: string } | null {
+  const withColon = /^([^:]{1,25}):\s*(.*)$/.exec(line);
+  const bare = withColon ? null : /^(לכבוד|מאת)(?:\s+(.*))?$/.exec(line);
+  const name = (withColon?.[1] ?? bare?.[1] ?? '').trim().toLowerCase();
+  const rest = (withColon?.[2] ?? bare?.[2] ?? '').trim();
+
+  if (name === '' || (!withColon && !labelsWithoutColon.has(name))) {
+    return null;
+  }
+
+  if (sellerLabels.has(name)) {
+    return { kind: 'seller', rest };
+  }
+
+  return customerLabels.has(name) ? { kind: 'customer', rest } : null;
 }
 
 function cleanBrandLine(line: string): string {

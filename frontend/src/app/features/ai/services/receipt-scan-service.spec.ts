@@ -163,4 +163,33 @@ describe('ReceiptScanService', () => {
     expect(result.category).toBe('');
     expect(result.amountMinor).toBe(500);
   });
+
+  describe('a Hebrew tax invoice from a PDF', () => {
+    const invoice = [
+      'לכבוד:', 'עהד אבו שאהין', 'מאת:', 'המכללה האקדמית תל חי', 'ד.נ גליל עליון', 'ישראל 1220800',
+      '04-8181815 , פקס: 04-8181815 טלפון:', '580263572 מספר תיק במעמ:', '904085735 מס. תיק ניכויים:',
+      '580263572 מלכ"ר :', '08/06/2026 תאריך הפקה: \t- מקור 2007600 חשבונית מס #',
+      '#\tתיאור מוצר\tסה"כ כמות', '1\tבקשה לקבלת מסמכים בוגר/מוסמך המכללה האקדמית תל-חי\t1.00',
+      'סכום\tש"ח 25', 'מע"מ 0%\tש"ח 0', 'סה"כ\tש"ח 25', '2007600 קבלה #',
+      'אמצעי תשלום\tאסמכתא\tתאריך\tסכום',
+      'כרטיס אשראי ישראכרט תשלום רגיל\t6713\t08/06/2026\tש"ח 25', 'סה"כ\tש"ח 25', 'הערות:',
+    ].join('\n');
+
+    it('reads the amount, the seller, and the date, not the year or the customer', async () => {
+      const result = await service.scan(invoice, 'pdf');
+
+      expect(result.amountMinor).toBe(2500);
+      expect(result.currency).toBe('ILS');
+      expect(result.note).toBe('המכללה האקדמית תל חי');
+      expect(result.spentOn).toBe('2026-06-08');
+    });
+  });
+
+  it('reads text full of invisible direction marks and OCR zeros', async () => {
+    const result = await service.scan('Cafe Aroma\n15/03/2026\nTotal\u200F 3O.5O \u200E₪');
+
+    expect(result.amountMinor).toBe(3050);
+    expect(result.currency).toBe('ILS');
+    expect(result.rawText).toContain('3O.5O');
+  });
 });
