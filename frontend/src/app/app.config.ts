@@ -10,8 +10,16 @@ import { AiSuggestionService } from './features/ai/services/ai-suggestion-servic
 import { PdfReceiptService } from './features/ai/services/pdf-receipt-service';
 import { PhotoReceiptService } from './features/ai/services/photo-receipt-service';
 import { ReceiptScanService } from './features/ai/services/receipt-scan-service';
+import { CHAT_REPOSITORY } from './features/chat/repository/chat-repository';
+import { createChatRepository, createChatTools } from './features/chat/create-chat-repository';
 import { FirestoreExpenseRepository } from './features/expenses/repository/firestore-expense-repository';
 import { ExpenseService } from './features/expenses/services/expense-service';
+import { DownloadRegistry } from './features/exports/services/download-registry';
+import { FirestoreChunkRepository } from './features/rag/repository/firestore-chunk-repository';
+import { HttpEmbeddingClient } from './features/rag/repository/http-embedding-client';
+import { ChunkSearch } from './features/rag/services/chunk-search';
+import { DocumentLibrary } from './features/rag/services/document-library';
+import { IndexingService } from './features/rag/services/indexing-service';
 import { FirestoreTermsAcceptanceRepository } from './features/legal/repository/firestore-terms-acceptance-repository';
 import { TermsAcceptanceService } from './features/legal/services/terms-acceptance-service';
 
@@ -24,6 +32,36 @@ export const appConfig: ApplicationConfig = {
       deps: [AuthSession],
       useFactory: (session: AuthSession) =>
         new ExpenseService(new FirestoreExpenseRepository(session)),
+    },
+    // Searchable notes, receipts, and files. The embeddings come from the backend; the chunks live in
+    // the person's own Firestore area, where only they can read them.
+    {
+      provide: IndexingService,
+      deps: [AuthSession],
+      useFactory: (session: AuthSession) =>
+        new IndexingService(new HttpEmbeddingClient(), new FirestoreChunkRepository(session)),
+    },
+    {
+      provide: ChunkSearch,
+      deps: [AuthSession],
+      useFactory: (session: AuthSession) =>
+        new ChunkSearch(new HttpEmbeddingClient(), new FirestoreChunkRepository(session)),
+    },
+    {
+      provide: DocumentLibrary,
+      deps: [AuthSession],
+      useFactory: (session: AuthSession) =>
+        new DocumentLibrary(
+          new FirestoreChunkRepository(session),
+          new HttpEmbeddingClient(),
+          new HttpPdfTextRepository(),
+        ),
+    },
+    {
+      provide: CHAT_REPOSITORY,
+      deps: [ExpenseService, DownloadRegistry, ChunkSearch],
+      useFactory: (expenses: ExpenseService, downloads: DownloadRegistry, search: ChunkSearch) =>
+        createChatRepository(createChatTools(expenses, downloads, search)),
     },
     {
       provide: TermsAcceptanceService,

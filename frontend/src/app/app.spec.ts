@@ -11,8 +11,12 @@ import { AiSuggestionService } from './features/ai/services/ai-suggestion-servic
 import { PdfReceiptService } from './features/ai/services/pdf-receipt-service';
 import { PhotoReceiptService } from './features/ai/services/photo-receipt-service';
 import { ReceiptScanService } from './features/ai/services/receipt-scan-service';
+import { CHAT_REPOSITORY } from './features/chat/repository/chat-repository';
+import { FakeChatRepository } from './features/chat/repository/fake-chat-repository';
 import { FakeExpenseRepository } from './features/expenses/repository/fake-expense-repository';
 import { ExpenseService } from './features/expenses/services/expense-service';
+import { DocumentLibrary } from './features/rag/services/document-library';
+import { IndexingService } from './features/rag/services/indexing-service';
 import { FakeTermsAcceptanceRepository } from './features/legal/repository/fake-terms-acceptance-repository';
 import { TermsAcceptanceService } from './features/legal/services/terms-acceptance-service';
 import { termsVersion } from './features/legal/terms-content';
@@ -20,9 +24,11 @@ import { termsVersion } from './features/legal/terms-content';
 describe('App', () => {
   const signedInUser = { uid: 'user-1' } as User;
   let acceptedTerms: boolean;
+  let signedIn: boolean;
 
   beforeEach(async () => {
     acceptedTerms = true;
+    signedIn = true;
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -64,15 +70,18 @@ describe('App', () => {
               new ReceiptScanService(),
             ),
         },
+        { provide: CHAT_REPOSITORY, useFactory: () => new FakeChatRepository() },
+        { provide: DocumentLibrary, useValue: { listSources: async () => [] } },
+        { provide: IndexingService, useValue: { indexExpense: async () => 0, removeForExpense: async () => undefined } },
         {
           provide: AuthSession,
-          useValue: {
-            user: signal(signedInUser),
+          useFactory: () => ({
+            user: signal(signedIn ? signedInUser : null),
             ready: signal(true),
             whenReady: async () => undefined,
-            userId: () => signedInUser.uid,
+            userId: () => (signedIn ? signedInUser.uid : null),
             signOut: async () => undefined,
-          },
+          }),
         },
       ],
     }).compileComponents();
@@ -104,5 +113,32 @@ describe('App', () => {
     await harness.navigateByUrl('/terms');
 
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Terms of Use');
+  });
+
+  it('opens the chat from the expense page and comes back', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+
+    const link = harness.routeNativeElement?.querySelector<HTMLAnchorElement>('a[href="/chat"]');
+    expect(link?.textContent).toContain('Chat about my spending');
+    link?.click();
+    await harness.fixture.whenStable();
+    harness.fixture.detectChanges();
+
+    expect(TestBed.inject(Router).url).toBe('/chat');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Chat about my spending');
+
+    harness.routeNativeElement?.querySelector<HTMLAnchorElement>('a[href="/"]')?.click();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('sends a signed-out visitor from the chat to sign-in', async () => {
+    signedIn = false;
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/chat');
+
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
   });
 });

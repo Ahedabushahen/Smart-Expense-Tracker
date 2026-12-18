@@ -6,16 +6,33 @@ out-tsc/
 coverage/
 .angular/
 
-# Environment and secrets
+# Environment and secrets — never commit real keys or private credentials
 .env
 .env.*
 !.env.example
+!.env.*.example
+*.pem
+*.p12
+*.pfx
+*.key
+!*.key.example
+secrets/
+**/secrets/
+credentials.json
+*credentials*.json
+!*credentials*.example.json
 *firebase-adminsdk*.json
 serviceAccount*.json
 service-account*.json
 **/google-credentials*.json
 **/application_default_credentials.json
+GoogleService-Info.plist
+google-services.json
 .runtimeconfig.json
+.secret
+*.secret
+*.token
+auth.json
 
 # Firebase emulator logs and local cache
 .firebase/

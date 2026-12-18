@@ -1,5 +1,10 @@
 <section class="insight card" aria-label="Month insight">
-  <span class="badge">✨ AI insight</span>
+  <span class="badge">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+      <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2Zm7 12l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14Z" />
+    </svg>
+    AI insight
+  </span>
   @if (error(); as message) {
     <p class="alert alert-error">{{ message }}</p>
   } @else if (insight(); as current) {

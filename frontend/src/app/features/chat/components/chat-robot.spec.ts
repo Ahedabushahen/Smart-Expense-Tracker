@@ -1,0 +1,45 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { ChatRobot } from './chat-robot';
+
+describe('ChatRobot', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ imports: [ChatRobot], providers: [provideRouter([])] });
+  });
+
+  function setup() {
+    const fixture = TestBed.createComponent(ChatRobot);
+    fixture.detectChanges();
+    return { fixture, element: fixture.nativeElement as HTMLElement };
+  }
+
+  it('says hi and invites the person to plan their spending', () => {
+    const { element } = setup();
+
+    expect(element.querySelector('.bubble')?.textContent).toContain("Hi! Let's chat and make a plan for your spending.");
+  });
+
+  it('is a link to the chat page', () => {
+    const { element } = setup();
+
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/chat');
+  });
+
+  it('hides the drawing from screen readers, so the link is read by its message', () => {
+    const { element } = setup();
+
+    expect(element.querySelector('.stage')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('can be hidden, and stays hidden for the rest of the visit', () => {
+    const { fixture, element } = setup();
+
+    element.querySelector<HTMLButtonElement>('.close')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.robot-link')).toBeNull();
+
+    const next = setup();
+    expect(next.element.querySelector('.robot-link')).toBeNull();
+  });
+});

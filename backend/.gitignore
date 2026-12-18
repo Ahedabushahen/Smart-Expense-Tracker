@@ -1,4 +1,21 @@
 node_modules/
+
+# Secrets — copy .env.example to .env and put your own key there
 .env
 .env.*
 !.env.example
+!.env.*.example
+*.pem
+*.p12
+*.pfx
+*.key
+secrets/
+credentials.json
+*credentials*.json
+*firebase-adminsdk*.json
+serviceAccount*.json
+service-account*.json
+.secret
+*.secret
+*.token
+auth.json

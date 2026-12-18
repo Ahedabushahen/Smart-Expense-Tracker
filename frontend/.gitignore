@@ -45,3 +45,22 @@ Thumbs.db
 
 # Tesseract language files that OCR tools drop in the working folder
 *.traineddata
+
+# Environment and secrets — keys belong in the backend .env, never here
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.p12
+*.pfx
+*.key
+secrets/
+credentials.json
+*credentials*.json
+GoogleService-Info.plist
+google-services.json
+.secret
+*.secret
+*.token
+auth.json

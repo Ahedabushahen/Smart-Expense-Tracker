@@ -8,6 +8,14 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
+    // Searchable pieces of this person's notes, receipts, and uploaded files, with their embeddings.
+    // Only they can read, add, or remove them. A chunk is never edited: it is replaced by a new one.
+    match /users/{userId}/chunks/{chunkId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidChunk(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
     // The record that this person accepted the terms. Only they can read or write it,
     // and it cannot be deleted, so there is always proof of what they agreed to.
     match /users/{userId}/legal/terms {
@@ -33,6 +41,27 @@ function isValidExpense(data) {
     && data.note is string
     && data.spentOn is string
     && data.spentOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+}
+
+function isValidChunk(data) {
+  return data.keys().hasOnly(['text', 'sourceType', 'sourceLabel', 'expenseId', 'embedding', 'createdAt'])
+    && data.keys().hasAll(['text', 'sourceType', 'sourceLabel', 'expenseId', 'embedding', 'createdAt'])
+    && data.text is string
+    && data.text.size() > 0
+    && data.text.size() <= 1000
+    && data.sourceType in ['note', 'receipt', 'pdf', 'excel']
+    && data.sourceLabel is string
+    && data.sourceLabel.size() > 0
+    && data.sourceLabel.size() <= 200
+    && data.expenseId is string
+    && data.expenseId.size() <= 100
+    && data.embedding is list
+    && data.embedding.size() == 768
+    && data.embedding[0] is number
+    && data.embedding[767] is number
+    && data.createdAt is string
+    && data.createdAt.size() > 0
+    && data.createdAt.size() <= 40;
 }
 
 function isValidTermsAcceptance(data) {

@@ -15,27 +15,6 @@ main {
   padding: 2rem;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.logo {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1, #4338ca);
-  border-radius: 0.6rem;
-}
-
-.brand-name {
-  font-weight: 700;
-}
-
 h1 {
   margin: 0;
   font-size: 1.75rem;

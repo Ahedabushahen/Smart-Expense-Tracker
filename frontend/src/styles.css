@@ -53,8 +53,13 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid rgb(79 70 229 / 0.35);
+  outline: 3px solid rgb(79 70 229 / 0.7);
   outline-offset: 2px;
+}
+
+/* Keeps a sticky top bar from covering what the page scrolls to. */
+html {
+  scroll-padding-top: 4.5rem;
 }
 
 /* Buttons */
@@ -126,6 +131,7 @@ a:hover {
 }
 
 .btn-sm {
+  min-height: 2.25rem;
   padding: 0.4rem 0.75rem;
   font-size: 0.875rem;
 }

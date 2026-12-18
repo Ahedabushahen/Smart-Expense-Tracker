@@ -1,3 +1,4 @@
+import { IdTokenProvider, bearerHeader, firebaseIdToken } from '../../../core/id-token';
 import { PdfText, PdfTextRepository } from './pdf-text-repository';
 
 const scanPdfUrl = 'http://127.0.0.1:8787/ai/scan-pdf';
@@ -6,15 +7,20 @@ type FetchFunction = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** Sends a PDF to the local AI backend and returns its text. The PDF is not stored anywhere. */
 export class HttpPdfTextRepository implements PdfTextRepository {
-  constructor(private readonly fetchFunction: FetchFunction = (input, init) => fetch(input, init)) {}
+  constructor(
+    private readonly fetchFunction: FetchFunction = (input, init) => fetch(input, init),
+    private readonly getToken: IdTokenProvider = firebaseIdToken,
+  ) {}
 
   async extractText(file: File): Promise<PdfText> {
     const form = new FormData();
     form.append('file', file, file.name);
 
+    const headers = await bearerHeader(this.getToken);
+
     let response: Response;
     try {
-      response = await this.fetchFunction(scanPdfUrl, { method: 'POST', body: form });
+      response = await this.fetchFunction(scanPdfUrl, { method: 'POST', body: form, headers });
     } catch {
       throw new Error(
         'The AI backend is not reachable. Start it with "npm start" in the backend folder.',

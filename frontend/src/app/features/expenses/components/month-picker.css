@@ -11,6 +11,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
+  box-shadow: var(--shadow);
 }
 
 .step {
@@ -32,6 +33,16 @@
   background: transparent;
   border: 0;
   border-radius: 999px;
+}
+
+@media (max-width: 36rem) {
+  .month {
+    justify-content: space-between;
+  }
+
+  .label {
+    flex: 1;
+  }
 }
 
 .label:hover {

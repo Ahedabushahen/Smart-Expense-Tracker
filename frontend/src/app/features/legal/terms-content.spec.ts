@@ -2,7 +2,7 @@ import { termsSections, termsVersion } from './terms-content';
 
 describe('terms content', () => {
   it('has a date-shaped version so a new version is easy to recognise', () => {
-    expect(termsVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(termsVersion).toMatch(/^\d{4}-\d{2}-\d{2}(-\d+)?$/);
   });
 
   it('has unique section ids and text in every section', () => {
@@ -19,7 +19,7 @@ describe('terms content', () => {
     const ids = termsSections.map((section) => section.id);
 
     expect(ids).toEqual(
-      expect.arrayContaining(['your-data', 'receipts-ai', 'liability', 'ending', 'changes']),
+      expect.arrayContaining(['your-data', 'receipts-ai', 'chat-assistant', 'liability', 'ending', 'changes']),
     );
   });
 });

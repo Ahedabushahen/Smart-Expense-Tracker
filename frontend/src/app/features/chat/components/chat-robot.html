@@ -1,0 +1,71 @@
+@if (!hidden()) {
+  <div class="mascot no-print">
+    <button type="button" class="close" aria-label="Hide the assistant robot" (click)="hide()">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+
+    <a class="robot-link" routerLink="/chat">
+      <span class="bubble">Hi! Let's chat and make a plan for your spending.</span>
+
+      <span class="stage" aria-hidden="true">
+        <svg class="robot" viewBox="0 -6 180 156" focusable="false">
+          <defs>
+            <linearGradient id="robot-shell" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="1" stop-color="#e0e7ff" />
+            </linearGradient>
+
+            <!-- A cartoon hand with a palm, four fingers and a thumb. The wrist is at the origin and the fingers point up. -->
+            <g id="robot-hand" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.6" stroke-linejoin="round">
+              <ellipse cx="1" cy="-10" rx="16" ry="14" />
+              <ellipse cx="-14" cy="-13" rx="5" ry="9.5" transform="rotate(-48 -14 -13)" />
+              <ellipse cx="-8" cy="-27" rx="5.2" ry="11" transform="rotate(-12 -8 -27)" />
+              <ellipse cx="1" cy="-31" rx="5.4" ry="12.5" />
+              <ellipse cx="10" cy="-27" rx="5.2" ry="11" transform="rotate(12 10 -27)" />
+              <ellipse cx="17" cy="-19" rx="4.6" ry="8.5" transform="rotate(28 17 -19)" />
+              <!-- hides the seams where the fingers join the palm -->
+              <ellipse cx="1" cy="-10" rx="14" ry="12" stroke="none" />
+            </g>
+          </defs>
+
+          <!-- antenna -->
+          <path d="M90 16 Q90 6 99 4" fill="none" stroke="#a5b4fc" stroke-width="3.5" stroke-linecap="round" />
+          <circle class="bulb" cx="100" cy="4" r="5.5" fill="#fb7185" />
+
+          <!-- body -->
+          <rect x="62" y="108" width="56" height="52" rx="24" fill="url(#robot-shell)" stroke="#c7d2fe" stroke-width="2.5" />
+          <text x="90" y="138" text-anchor="middle" font-size="20" font-weight="800" fill="#4f46e5">₪</text>
+
+          <!-- resting left hand -->
+          <g transform="translate(30 134) rotate(-28) scale(0.78)">
+            <use href="#robot-hand" />
+          </g>
+
+          <!-- waving right hand -->
+          <g transform="translate(150 130)">
+            <g class="wave">
+              <use href="#robot-hand" transform="scale(0.95)" />
+            </g>
+          </g>
+
+          <!-- head with headphone ears -->
+          <circle cx="31" cy="66" r="11" fill="#6366f1" />
+          <circle cx="149" cy="66" r="11" fill="#6366f1" />
+          <ellipse cx="90" cy="64" rx="60" ry="52" fill="url(#robot-shell)" stroke="#c7d2fe" stroke-width="2.5" />
+          <ellipse cx="90" cy="66" rx="46" ry="35" fill="#1e1b4b" />
+
+          <!-- face -->
+          <g class="eyes">
+            <ellipse cx="73" cy="62" rx="6.5" ry="8.5" fill="#67e8f9" />
+            <ellipse cx="107" cy="62" rx="6.5" ry="8.5" fill="#67e8f9" />
+          </g>
+          <circle cx="60" cy="76" r="5" fill="#f9a8d4" opacity="0.6" />
+          <circle cx="120" cy="76" r="5" fill="#f9a8d4" opacity="0.6" />
+          <path d="M80 76q10 9 20 0" fill="none" stroke="#67e8f9" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+      </span>
+    </a>
+  </div>
+}

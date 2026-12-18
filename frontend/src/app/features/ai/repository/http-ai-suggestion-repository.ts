@@ -1,3 +1,4 @@
+import { IdTokenProvider, bearerHeader, firebaseIdToken } from '../../../core/id-token';
 import { AiSuggestion, CategoryOption } from '../models/ai-suggestion';
 import { AiSuggestionRepository } from './ai-suggestion-repository';
 
@@ -7,7 +8,10 @@ type FetchFunction = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** Asks the local AI backend for a category. The page never sees any API key. */
 export class HttpAiSuggestionRepository implements AiSuggestionRepository {
-  constructor(private readonly fetchFunction: FetchFunction = (input, init) => fetch(input, init)) {}
+  constructor(
+    private readonly fetchFunction: FetchFunction = (input, init) => fetch(input, init),
+    private readonly getToken: IdTokenProvider = firebaseIdToken,
+  ) {}
 
   async suggestCategory(note: string): Promise<AiSuggestion> {
     let response: Response;
@@ -15,7 +19,7 @@ export class HttpAiSuggestionRepository implements AiSuggestionRepository {
     try {
       response = await this.fetchFunction(suggestCategoryUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await bearerHeader(this.getToken)) },
         body: JSON.stringify({ note }),
       });
     } catch {

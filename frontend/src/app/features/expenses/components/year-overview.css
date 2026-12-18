@@ -215,7 +215,7 @@ section.card {
   transition: height 0.3s ease;
 }
 
-.bar.empty {
+.bar.zero {
   background: var(--border);
 }
 

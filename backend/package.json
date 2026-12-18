@@ -3,18 +3,20 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Local backend for the Smart Expense Tracker AI features.",
+  "description": "Local backend for the AI Expense CRM AI features.",
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "sync-keywords": "node scripts/sync-keywords.js",
-    "test": "node --test"
+    "test": "node --test",
+    "check-tricky": "node scripts/check-tricky-inputs.js"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
     "express": "^5.2.1",
+    "firebase-admin": "^14.7.0",
     "multer": "^2.5.0",
     "pdf-parse": "^2.4.5"
   }

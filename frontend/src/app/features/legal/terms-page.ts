@@ -1,11 +1,12 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { contactEmail, termsSections, termsUpdatedOn, termsVersion } from './terms-content';
+import { Brand } from '../../shared/brand';
 
 /** The full Terms of Use and Privacy. Anyone can read it, signed in or not. */
 @Component({
   selector: 'app-terms-page',
-  imports: [RouterLink],
+  imports: [Brand, RouterLink],
   templateUrl: './terms-page.html',
   styleUrl: './terms-page.css',
 })

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthSession } from '../../core/auth-session';
 import { TermsAcceptanceService } from './services/terms-acceptance-service';
 import { termsUpdatedOn } from './terms-content';
+import { Brand } from '../../shared/brand';
 
 /**
  * Shown once after signing in, and again whenever the terms change.
@@ -10,6 +11,7 @@ import { termsUpdatedOn } from './terms-content';
  */
 @Component({
   selector: 'app-accept-terms-page',
+  imports: [Brand],
   templateUrl: './accept-terms-page.html',
   styleUrl: './accept-terms-page.css',
 })

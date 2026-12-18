@@ -6,8 +6,17 @@ import { makePdf } from './pdf-fixture.js';
 let server;
 let baseUrl;
 
+// A fake sign-in check: the token "good-token" belongs to the person "user-1".
+const verifyToken = async (token) => {
+  if (token !== 'good-token') {
+    throw new Error('bad token');
+  }
+  return { uid: 'user-1' };
+};
+const signedIn = { Authorization: 'Bearer good-token' };
+
 before(async () => {
-  server = createApp().listen(0, '127.0.0.1');
+  server = createApp({ verifyToken }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -18,7 +27,7 @@ describe('POST /ai/suggest-category', () => {
   function post(note) {
     return fetch(`${baseUrl}/ai/suggest-category`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...signedIn },
       body: JSON.stringify(note === undefined ? {} : { note }),
     });
   }
@@ -80,7 +89,7 @@ describe('POST /ai/scan-pdf', () => {
     if (bytes) {
       form.append('file', new Blob([bytes], { type }), name);
     }
-    return fetch(`${baseUrl}/ai/scan-pdf`, { method: 'POST', body: form });
+    return fetch(`${baseUrl}/ai/scan-pdf`, { method: 'POST', body: form, headers: signedIn });
   }
 
   it('returns the text of a text-based PDF', async () => {

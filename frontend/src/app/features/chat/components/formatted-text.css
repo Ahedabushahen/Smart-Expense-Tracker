@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+p,
+ul,
+ol,
+.heading,
+.table-wrap {
+  margin: 0;
+}
+
+/* Space between blocks, but none before the first one. */
+:host > * + * {
+  margin-top: 0.65rem;
+}
+
+p {
+  white-space: pre-line;
+}
+
+.heading {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.heading.small {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+ul,
+ol {
+  padding-inline-start: 1.25rem;
+}
+
+li + li {
+  margin-top: 0.25rem;
+}
+
+li::marker {
+  color: var(--primary);
+}
+
+/* A number with a currency stands out, so the key figures can be found at a glance. */
+.amount {
+  display: inline-block;
+  padding: 0 0.25rem;
+  margin-inline: -0.1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #3730a3;
+  white-space: nowrap;
+  background: var(--primary-soft);
+  border-radius: 0.4rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+  white-space: nowrap;
+}
+
+th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface-soft);
+}
+
+/* On a narrow screen the cells wrap, so a table needs less sideways scrolling. */
+@media (max-width: 40rem) {
+  th,
+  td {
+    padding: 0.45rem 0.55rem;
+    white-space: normal;
+  }
+}
+
+tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}

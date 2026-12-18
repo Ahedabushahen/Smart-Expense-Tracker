@@ -1,7 +1,14 @@
 import express from 'express';
 import multer from 'multer';
+import { requireSignIn } from './auth.js';
+import { validateChatRequest } from './chat-messages.js';
+import { ModelError } from './gemini-chat.js';
 import { suggestCategoryFromKeywords } from './keyword-rules.js';
+import { limits as defaultLimits } from './limits.js';
 import { extractPdfText, looksLikePdf } from './pdf-text.js';
+import { buildChatSystemPrompt } from './prompts/chat-system-prompt.js';
+import { guardReply } from './reply-guard.js';
+import { createUsageLimiter } from './usage-limiter.js';
 
 // The Angular dev server runs here. Only these origins may call the backend from a browser.
 const allowedOrigins = new Set(['http://localhost:4200', 'http://127.0.0.1:4200']);
@@ -13,8 +20,33 @@ const pdfUpload = multer({
   limits: { fileSize: maxPdfBytes, files: 1 },
 });
 
-/** `suggestCategory(note)` may be async. It defaults to the free keyword rules. */
-export function createApp({ suggestCategory = suggestCategoryFromKeywords } = {}) {
+const smallJson = express.json({ limit: '16kb' });
+// Chat requests carry the conversation and tool results, and embedding requests carry up to 50 texts.
+const largeJson = express.json({ limit: '256kb' });
+
+const rejectAll = async () => {
+  throw new Error('No sign-in check is set up.');
+};
+
+/**
+ * Everything the backend needs from the outside is passed in, so tests can fake it.
+ * - `verifyToken(token)` checks a Firebase ID token and returns `{ uid }`. Without it every AI route refuses everyone.
+ * - `suggestCategory(note)` may be async. It defaults to the free keyword rules.
+ * - `chatModel({ system, messages, tools })` and `embedder(texts, purpose)` talk to the model. When missing,
+ *   the matching route answers 503 and the app falls back to its offline answers.
+ */
+export function createApp({
+  verifyToken = rejectAll,
+  suggestCategory = suggestCategoryFromKeywords,
+  chatModel,
+  embedder,
+  limits = defaultLimits,
+  usageLimiter = createUsageLimiter({ limits }),
+  logger = console,
+  // Values that must never appear in a reply, such as the model key.
+  secrets = [],
+  today = () => new Date().toISOString().slice(0, 10),
+} = {}) {
   const app = express();
 
   app.use((request, response, next) => {
@@ -34,9 +66,10 @@ export function createApp({ suggestCategory = suggestCategoryFromKeywords } = {}
     next();
   });
 
-  app.use(express.json({ limit: '16kb' }));
+  // Model calls cost money, so every AI route needs a signed-in person.
+  app.use('/ai', requireSignIn(verifyToken));
 
-  app.post('/ai/suggest-category', async (request, response) => {
+  app.post('/ai/suggest-category', smallJson, async (request, response) => {
     const note = request.body?.note;
 
     if (typeof note !== 'string') {
@@ -80,6 +113,86 @@ export function createApp({ suggestCategory = suggestCategoryFromKeywords } = {}
     response.json({ rawText });
   });
 
+  app.post('/ai/chat', largeJson, async (request, response) => {
+    if (!chatModel) {
+      response.status(503).json({ error: 'The chat assistant is not set up on this backend.', code: 'not_configured' });
+      return;
+    }
+
+    const checked = validateChatRequest(request.body, limits);
+    if (!checked.ok) {
+      response.status(400).json({ error: checked.error });
+      return;
+    }
+
+    const allowed = usageLimiter.use(request.uid, 'chat');
+    if (!allowed.ok) {
+      sendLimit(response, allowed);
+      return;
+    }
+
+    try {
+      const system = buildChatSystemPrompt(checked.today ?? today());
+      const { usage, ...reply } = await chatModel({
+        system,
+        messages: checked.messages,
+        tools: checked.tools,
+      });
+
+      // Token counts only. Never the messages, the prompt, or the key.
+      logger.log(
+        `[chat] user ${request.uid.slice(0, 6)}… tokens in=${usage.inputTokens} out=${usage.outputTokens} thought=${usage.thoughtTokens} total=${usage.totalTokens}`,
+      );
+
+      if (reply.type === 'tool_call') {
+        response.json({ ...reply, ...reply.calls[0] });
+        return;
+      }
+
+      // The model's words are checked once more so the prompt and the key never reach the browser.
+      response.json({ ...reply, text: guardReply(reply.text, { system, secrets }) });
+    } catch (error) {
+      sendModelError(response, error, logger);
+    }
+  });
+
+  app.post('/ai/embed', largeJson, async (request, response) => {
+    if (!embedder) {
+      response.status(503).json({ error: 'Search by meaning is not set up on this backend.', code: 'not_configured' });
+      return;
+    }
+
+    const texts = request.body?.texts;
+    const purpose = request.body?.purpose === 'query' ? 'query' : 'document';
+
+    if (!Array.isArray(texts) || texts.length === 0 || !texts.every((text) => typeof text === 'string' && text.trim() !== '')) {
+      response.status(400).json({ error: 'The request body must be { "texts": [non-empty strings] }.' });
+      return;
+    }
+
+    if (texts.length > limits.maxEmbedTexts) {
+      response.status(400).json({ error: `Send at most ${limits.maxEmbedTexts} texts at a time.` });
+      return;
+    }
+
+    if (texts.some((text) => text.length > limits.maxEmbedTextChars)) {
+      response.status(400).json({ error: `Each text must be at most ${limits.maxEmbedTextChars} characters.` });
+      return;
+    }
+
+    const allowed = usageLimiter.use(request.uid, 'embed', texts.length);
+    if (!allowed.ok) {
+      sendLimit(response, allowed);
+      return;
+    }
+
+    try {
+      response.json({ embeddings: await embedder(texts, purpose) });
+    } catch (error) {
+      sendModelError(response, error, logger);
+    }
+  });
+
   // Upload limits, bad JSON, and other parser errors become short JSON answers, never a stack trace.
   // eslint-disable-next-line no-unused-vars
   app.use((error, _request, response, _next) => {
@@ -98,4 +211,23 @@ export function createApp({ suggestCategory = suggestCategoryFromKeywords } = {}
   });
 
   return app;
+}
+
+function sendLimit(response, limit) {
+  if (limit.retryAfterSeconds) {
+    response.setHeader('Retry-After', String(limit.retryAfterSeconds));
+  }
+
+  response.status(limit.status).json({ error: limit.error, code: limit.code });
+}
+
+/** A model problem becomes a short JSON answer. Details stay in the log, and never include the key or messages. */
+function sendModelError(response, error, logger) {
+  if (error instanceof ModelError) {
+    response.status(error.status).json({ error: error.message, code: error.code });
+    return;
+  }
+
+  logger.warn(`[ai] unexpected failure: ${error?.name ?? 'Error'}`);
+  response.status(500).json({ error: 'Something went wrong.', code: 'error' });
 }

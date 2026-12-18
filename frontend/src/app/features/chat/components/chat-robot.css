@@ -1,0 +1,262 @@
+:host {
+  display: contents;
+}
+
+/*
+ * The robot lives in the bottom-right corner. Only the robot itself can be clicked,
+ * so the empty corner never blocks the buttons underneath it.
+ */
+.mascot {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.robot-link {
+  position: relative;
+  display: block;
+  pointer-events: none;
+  text-decoration: none;
+}
+
+.robot-link:hover {
+  text-decoration: none;
+}
+
+.stage {
+  display: block;
+  width: 10rem;
+  height: 8.67rem;
+  margin-left: auto;
+  overflow: hidden;
+}
+
+.robot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: peek 18s ease-in-out infinite;
+}
+
+.bubble {
+  position: absolute;
+  right: 0.25rem;
+  bottom: calc(100% + 0.1rem);
+  width: max-content;
+  max-width: min(15rem, calc(100vw - 2.5rem));
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  pointer-events: auto;
+  background: var(--surface);
+  border: 1px solid #c7d2fe;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  box-shadow: var(--shadow);
+  transform-origin: bottom right;
+  animation: bubble 18s ease-in-out infinite;
+}
+
+.bulb {
+  animation: glow 1.6s ease-in-out infinite alternate;
+}
+
+.eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4s infinite;
+}
+
+.wave {
+  /* The hand pivots on its wrist, which is the origin of the group. */
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: wave 0.6s ease-in-out infinite alternate;
+}
+
+/*
+ * The small "x" sits at the top-left of the robot's box. It cannot be clicked, or even seen,
+ * unless the robot is up and the pointer is on it, so it never blocks the page underneath.
+ */
+.close {
+  position: absolute;
+  top: 0.15rem;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+  color: var(--muted);
+  cursor: pointer;
+  pointer-events: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mascot:hover .close,
+.close:focus-visible {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.close:hover {
+  color: var(--text);
+}
+
+/* A person pointing at, or tabbing to, the robot gets it standing up and talking. */
+.robot-link:hover .robot,
+.robot-link:focus-visible .robot {
+  animation: rise 0.25s ease-out forwards;
+}
+
+.robot-link:hover .bubble,
+.robot-link:focus-visible .bubble {
+  animation: fade-in 0.2s ease-out forwards;
+}
+
+.robot-link:focus-visible {
+  outline: none;
+}
+
+.robot-link:focus-visible .robot {
+  outline: 3px solid rgb(79 70 229 / 0.7);
+  outline-offset: 2px;
+  border-radius: 1rem;
+}
+
+/*
+ * One 18 second loop: hidden, peeks (eyes only), pops up and says hi,
+ * then sinks back to peek, and hides again.
+ */
+@keyframes peek {
+  0%,
+  6% {
+    transform: translateY(100%);
+  }
+  12%,
+  18% {
+    transform: translateY(52%);
+  }
+  24%,
+  64% {
+    transform: translateY(0);
+  }
+  72%,
+  90% {
+    transform: translateY(52%);
+  }
+  97%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes bubble {
+  0%,
+  23% {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.85);
+  }
+  28%,
+  64% {
+    opacity: 1;
+    transform: none;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.85);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(52%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 36rem) {
+  .mascot {
+    right: 0.5rem;
+  }
+
+  .stage {
+    width: 7.5rem;
+    height: 6.5rem;
+  }
+}
+
+/* Without motion the robot just stands there and says hi. */
+@media (prefers-reduced-motion: reduce) {
+  .robot,
+  .bubble,
+  .bulb,
+  .eyes,
+  .wave,
+  .robot-link:hover .robot,
+  .robot-link:focus-visible .robot,
+  .robot-link:hover .bubble,
+  .robot-link:focus-visible .bubble {
+    animation: none;
+  }
+}
+
+@media print {
+  .mascot {
+    display: none;
+  }
+}

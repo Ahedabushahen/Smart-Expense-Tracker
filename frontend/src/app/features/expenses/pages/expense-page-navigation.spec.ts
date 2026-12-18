@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { User } from 'firebase/auth';
 import { AuthSession } from '../../../core/auth-session';
 import { FakeAiSuggestionRepository } from '../../ai/repository/fake-ai-suggestion-repository';
@@ -8,10 +9,16 @@ import { AiSuggestionService } from '../../ai/services/ai-suggestion-service';
 import { PdfReceiptService } from '../../ai/services/pdf-receipt-service';
 import { PhotoReceiptService } from '../../ai/services/photo-receipt-service';
 import { ReceiptScanService } from '../../ai/services/receipt-scan-service';
+import { IndexingService } from '../../rag/services/indexing-service';
 import { Expense } from '../models/expense';
 import { ExpenseRepository } from '../repository/expense-repository';
 import { ExpenseService } from '../services/expense-service';
 import { ExpensePage } from './expense-page';
+
+/** Stands in for the indexing service, which needs a backend and Firestore. */
+function indexingStub() {
+  return { indexExpense: vi.fn(async () => 0), removeForExpense: vi.fn(async () => undefined) };
+}
 
 const now = new Date();
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -62,7 +69,7 @@ function monthName(year: number, month: number): string {
 }
 
 describe('ExpensePage month and year navigation', () => {
-  function setup() {
+  function setup(queryParams: Record<string, string> = {}) {
     const user = { uid: 'user-1' } as User;
     const repository: ExpenseRepository = {
       list: () => Promise.resolve(expenses.map((expense) => ({ ...expense }))),
@@ -76,6 +83,8 @@ describe('ExpensePage month and year navigation', () => {
       imports: [ExpensePage],
       providers: [
         provideRouter([]),
+        { provide: IndexingService, useValue: indexingStub() },
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap(queryParams)) } },
         { provide: ExpenseService, useFactory: () => new ExpenseService(repository) },
         {
           provide: AiSuggestionService,
@@ -294,5 +303,38 @@ describe('ExpensePage month and year navigation', () => {
 
     expect(rows(compiled)).toHaveLength(2);
     expect(compiled.querySelector('app-year-overview')).toBeNull();
+  });
+
+  describe('opening an expense from a chat source (?expense=<id>)', () => {
+    it('shows the month of that expense and points at its row', async () => {
+      const { fixture, compiled } = setup({ expense: 'c' });
+      await settle(fixture);
+
+      expect(pickerLabel(compiled)).toContain(monthName(earlier.getFullYear(), earlier.getMonth() + 1));
+      expect(compiled.querySelector('app-expense-list li.highlighted')?.textContent).toContain('Old coffee');
+      expect(rows(compiled)).toHaveLength(1);
+    });
+
+    it('switches from the year overview to the month view', async () => {
+      const { fixture, compiled } = setup({ expense: 'a' });
+      await settle(fixture);
+
+      expect(compiled.querySelector('app-expense-list li.highlighted')?.textContent).toContain('Milk and bread');
+    });
+
+    it('says so when that expense no longer exists', async () => {
+      const { fixture, compiled } = setup({ expense: 'deleted-one' });
+      await settle(fixture);
+
+      expect(compiled.querySelector('[role="alert"]')?.textContent).toContain('could not be found');
+      expect(compiled.querySelector('app-expense-list li.highlighted')).toBeNull();
+    });
+
+    it('points at nothing when there is no ?expense parameter', async () => {
+      const { fixture, compiled } = setup();
+      await settle(fixture);
+
+      expect(compiled.querySelector('app-expense-list li.highlighted')).toBeNull();
+    });
   });
 });

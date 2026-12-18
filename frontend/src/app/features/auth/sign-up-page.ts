@@ -4,10 +4,11 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { AuthSession } from '../../core/auth-session';
 import { auth } from '../../core/firebase';
 import { toAuthErrorMessage } from './auth-errors';
+import { Brand } from '../../shared/brand';
 
 @Component({
   selector: 'app-sign-up-page',
-  imports: [RouterLink],
+  imports: [Brand, RouterLink],
   templateUrl: './sign-up-page.html',
   styleUrl: './sign-up-page.css',
 })

@@ -60,6 +60,19 @@ describe('ExpenseList', () => {
     const compiled = setup([]);
     expect(compiled.textContent).toContain('No expenses for this month.');
   });
+  it('shows the place, category, date and amount of each expense, without a letter badge', () => {
+    const compiled = setup([
+      { id: 'a', amountMinor: 15700, currency: 'ILS', category: 'Groceries', note: 'Shufersal', spentOn: '2026-03-05' },
+    ]);
+    const row = compiled.querySelector('li')!;
+
+    expect(row.querySelector('.note')?.textContent).toContain('Shufersal');
+    expect(row.querySelector('.chip')?.textContent).toContain('Groceries');
+    expect(row.querySelector('.date')?.textContent).toContain('2026-03-05');
+    expect(row.querySelector('.amount')?.textContent).toContain('157.00');
+    expect(row.querySelector('.avatar')).toBeNull();
+  });
+
   describe('edit and delete', () => {
     function setupWithOutputs(expenses: Expense[]) {
       const fixture = TestBed.createComponent(ExpenseList);
@@ -87,6 +100,23 @@ describe('ExpenseList', () => {
         expect(button(compiled, row, 'Edit')).toBeTruthy();
         expect(button(compiled, row, 'Delete')).toBeTruthy();
       }
+    });
+
+    it('moves keyboard focus to "Keep it" when asking to delete, and back to Delete when kept', async () => {
+      const { fixture, compiled } = setupWithOutputs(marchExpenses);
+      document.body.appendChild(compiled);
+
+      button(compiled, 1, 'Delete').click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement?.textContent).toContain('Keep it');
+
+      button(compiled, 1, 'Keep it').click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(button(compiled, 1, 'Delete'));
+
+      compiled.remove();
     });
 
     it('emits the expense of the row whose Edit was pressed', () => {

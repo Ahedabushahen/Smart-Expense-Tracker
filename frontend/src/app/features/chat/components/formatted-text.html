@@ -1,0 +1,67 @@
+<ng-template #inline let-parts>
+  @for (part of parts; track $index) {
+    @switch (part.kind) {
+      @case ('bold') {
+        <strong>{{ part.text }}</strong>
+      }
+      @case ('amount') {
+        <span class="amount" dir="ltr">{{ part.text }}</span>
+      }
+      @default {
+        <ng-container>{{ part.text }}</ng-container>
+      }
+    }
+  }
+</ng-template>
+
+@for (block of blocks(); track $index) {
+  @switch (block.kind) {
+    @case ('heading') {
+      @if (block.level === 2) {
+        <h3 class="heading" dir="auto"><ng-container *ngTemplateOutlet="inline; context: { $implicit: block.parts }" /></h3>
+      } @else {
+        <h4 class="heading small" dir="auto"><ng-container *ngTemplateOutlet="inline; context: { $implicit: block.parts }" /></h4>
+      }
+    }
+    @case ('list') {
+      @if (block.ordered) {
+        <ol dir="auto">
+          @for (item of block.items; track $index) {
+            <li><ng-container *ngTemplateOutlet="inline; context: { $implicit: item }" /></li>
+          }
+        </ol>
+      } @else {
+        <ul dir="auto">
+          @for (item of block.items; track $index) {
+            <li><ng-container *ngTemplateOutlet="inline; context: { $implicit: item }" /></li>
+          }
+        </ul>
+      }
+    }
+    @case ('table') {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Table in the answer">
+        <table dir="auto">
+          <thead>
+            <tr>
+              @for (cell of block.header; track $index) {
+                <th scope="col"><ng-container *ngTemplateOutlet="inline; context: { $implicit: cell }" /></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of block.rows; track $index) {
+              <tr>
+                @for (cell of row; track $index) {
+                  <td><ng-container *ngTemplateOutlet="inline; context: { $implicit: cell }" /></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @default {
+      <p dir="auto"><ng-container *ngTemplateOutlet="inline; context: { $implicit: block.parts }" /></p>
+    }
+  }
+}

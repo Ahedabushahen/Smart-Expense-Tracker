@@ -6,6 +6,23 @@ export interface CurrencyTotal {
   amountMinor: number;
 }
 
+/** One category in one currency for a month, with how many expenses made it up. */
+export interface CategorySummaryRow {
+  category: string;
+  currency: string;
+  amountMinor: number;
+  count: number;
+}
+
+export interface MonthHistory {
+  year: number;
+  month: number;
+  rows: CategorySummaryRow[];
+}
+
+/** The most months the history can cover in one call. */
+export const maxHistoryMonths = 12;
+
 export class ExpenseService {
   constructor(private readonly repository: ExpenseRepository) {}
 
@@ -36,16 +53,86 @@ export class ExpenseService {
   }
 
   async totalsForMonth(year: number, month: number): Promise<CurrencyTotal[]> {
-    const expenses = await this.expensesForMonth(year, month);
-    const totals = new Map<string, number>();
+    return totalsByCurrency(await this.expensesForMonth(year, month));
+  }
 
-    for (const expense of expenses) {
-      totals.set(expense.currency, (totals.get(expense.currency) ?? 0) + expense.amountMinor);
+  /**
+   * Totals one category for one month, one row per currency (currencies are never added together).
+   * Capital letters do not matter. An empty category means every category, like `totalsForMonth`.
+   */
+  async totalsForCategory(year: number, month: number, category: string): Promise<CurrencyTotal[]> {
+    const wanted = category.trim().toLowerCase();
+    if (wanted === '') {
+      return this.totalsForMonth(year, month);
     }
 
-    return [...totals.entries()]
-      .map(([currency, amountMinor]) => ({ currency, amountMinor }))
-      .sort((left, right) => left.currency.localeCompare(right.currency));
+    const expenses = (await this.expensesForMonth(year, month)).filter(
+      (expense) => expense.category.trim().toLowerCase() === wanted,
+    );
+
+    return totalsByCurrency(expenses);
+  }
+
+  /** Where one month's money went: one row per category and currency, largest first within a currency. */
+  async summaryForMonth(year: number, month: number): Promise<CategorySummaryRow[]> {
+    return summarize(await this.expensesForMonth(year, month));
+  }
+
+  /**
+   * The summaries of the `count` months that end at the given month, oldest first.
+   * Months with no expenses are still listed, with empty rows. `count` is capped at 12.
+   */
+  async historyForMonths(endYear: number, endMonth: number, count: number): Promise<MonthHistory[]> {
+    if (
+      !Number.isInteger(endYear) ||
+      !Number.isInteger(endMonth) ||
+      endMonth < 1 ||
+      endMonth > 12 ||
+      !Number.isFinite(count) ||
+      count < 1
+    ) {
+      return [];
+    }
+
+    const months = Math.min(Math.floor(count), maxHistoryMonths);
+    const expenses = await this.repository.list();
+    const history: MonthHistory[] = [];
+
+    for (let back = months - 1; back >= 0; back--) {
+      const index = endYear * 12 + (endMonth - 1) - back;
+      const year = Math.floor(index / 12);
+      const month = (index % 12) + 1;
+      const key = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+
+      history.push({
+        year,
+        month,
+        rows: summarize(expenses.filter((expense) => expense.spentOn.slice(0, 7) === key)),
+      });
+    }
+
+    return history;
+  }
+
+  /** The distinct categories the person has used, sorted. "Food" and "food" count as one. */
+  async categoriesUsed(): Promise<string[]> {
+    const expenses = await this.repository.list();
+    const seen = new Map<string, string>();
+
+    for (const expense of expenses) {
+      const name = expense.category.trim();
+      if (name !== '' && !seen.has(name.toLowerCase())) {
+        seen.set(name.toLowerCase(), name);
+      }
+    }
+
+    return [...seen.values()].sort((left, right) => left.localeCompare(right));
+  }
+
+  /** One saved expense, or null when there is none with this id. */
+  async findById(id: string): Promise<Expense | null> {
+    const expenses = await this.repository.list();
+    return expenses.find((expense) => expense.id === id) ?? null;
   }
 
   async expensesForMonth(year: number, month: number): Promise<Expense[]> {
@@ -104,6 +191,44 @@ export class ExpenseService {
 
     return errors;
   }
+}
+
+function totalsByCurrency(expenses: Expense[]): CurrencyTotal[] {
+  const totals = new Map<string, number>();
+
+  for (const expense of expenses) {
+    totals.set(expense.currency, (totals.get(expense.currency) ?? 0) + expense.amountMinor);
+  }
+
+  return [...totals.entries()]
+    .map(([currency, amountMinor]) => ({ currency, amountMinor }))
+    .sort((left, right) => left.currency.localeCompare(right.currency));
+}
+
+function summarize(expenses: Expense[]): CategorySummaryRow[] {
+  const rows = new Map<string, CategorySummaryRow>();
+
+  for (const expense of expenses) {
+    // "Food" and "food" are the same category. The first spelling seen is the one shown.
+    const key = `${expense.currency}\u0000${expense.category.trim().toLowerCase()}`;
+    const row = rows.get(key) ?? {
+      category: expense.category.trim(),
+      currency: expense.currency,
+      amountMinor: 0,
+      count: 0,
+    };
+
+    row.amountMinor += expense.amountMinor;
+    row.count += 1;
+    rows.set(key, row);
+  }
+
+  return [...rows.values()].sort(
+    (left, right) =>
+      left.currency.localeCompare(right.currency) ||
+      right.amountMinor - left.amountMinor ||
+      left.category.localeCompare(right.category),
+  );
 }
 
 function isRealDate(value: string): boolean {

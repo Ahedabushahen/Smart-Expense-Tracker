@@ -1,0 +1,92 @@
+<form class="composer" [class.busy]="busy()" (submit)="$event.preventDefault(); send.emit()">
+  @if (attachment(); as file) {
+    <div class="file" [class.is-error]="file.state === 'error'" [class.is-done]="file.state === 'done'" role="status">
+      <span class="file-icon" [attr.data-kind]="file.kind" aria-hidden="true">{{ kindLabel() }}</span>
+      <span class="file-text">
+        <span class="file-name" [title]="file.name">{{ file.name }}</span>
+        <span class="file-state">{{ file.message }}</span>
+      </span>
+
+      @switch (file.state) {
+        @case ('uploading') {
+          <span class="spinner" aria-hidden="true"></span>
+        }
+        @case ('done') {
+          <svg class="state-icon ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        }
+        @case ('error') {
+          <svg class="state-icon bad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v5M12 16.5v.01" />
+          </svg>
+        }
+      }
+
+      <button type="button" class="icon-button small" aria-label="Dismiss the file status" [disabled]="file.state === 'uploading'" (click)="attachmentDismissed.emit()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  }
+
+  <div class="field">
+    <label class="icon-button attach" [class.disabled]="uploading()" title="Add a PDF or Excel file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+      </svg>
+      <input
+        #fileInput
+        class="sr-only"
+        type="file"
+        accept=".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        aria-label="Add a PDF or Excel file"
+        [disabled]="uploading()"
+        (change)="picked($event)"
+      />
+    </label>
+
+    <label class="sr-only" for="chat-input">Your message</label>
+    <textarea
+      #box
+      id="chat-input"
+      name="message"
+      rows="1"
+      dir="auto"
+      placeholder="Ask about your spending…"
+      autocomplete="off"
+      [attr.maxlength]="maxLength()"
+      [value]="draft()"
+      (input)="typed($event)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+
+    <button type="submit" class="send" [disabled]="!canSend()" aria-label="Send message">
+      @if (busy()) {
+        <span class="spinner light" aria-hidden="true"></span>
+      } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      }
+    </button>
+  </div>
+
+  <div class="foot">
+    <small class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </svg>
+      The file is read on your computer. Only its text is kept, never the file.
+    </small>
+    <small class="keys">
+      @if (nearLimit()) {
+        <span class="count" [class.full]="draft().length >= maxLength()">{{ draft().length }}/{{ maxLength() }}</span>
+      }
+      <span><kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span>
+    </small>
+  </div>
+</form>

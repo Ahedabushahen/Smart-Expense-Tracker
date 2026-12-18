@@ -1,0 +1,341 @@
+:host {
+  display: block;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.composer {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* The input row: attach, text, send. */
+.field {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.field:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgb(79 70 229 / 0.12);
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  max-height: 11rem;
+  padding: 0.55rem 0.35rem;
+  font: inherit;
+  line-height: 1.5;
+  color: var(--text);
+  resize: none;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+textarea::placeholder {
+  color: #94a3b8;
+}
+
+.icon-button,
+.send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  color: var(--muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 0.8rem;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+
+.icon-button svg,
+.send svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.icon-button:hover:not(:disabled):not(.disabled) {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.attach {
+  position: relative;
+}
+
+.attach:focus-within,
+.icon-button:focus-visible,
+.send:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.attach.disabled,
+.icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.send {
+  color: #fff;
+  background: var(--primary);
+  box-shadow: 0 2px 6px rgb(79 70 229 / 0.35);
+}
+
+.send:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.send:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.send:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+  background: #e2e8f0;
+  box-shadow: none;
+}
+
+.send:has(.spinner) {
+  color: #fff;
+  background: var(--primary);
+  cursor: progress;
+  opacity: 0.85;
+}
+
+/* The file that was just added. */
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.55rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  animation: appear 0.2s ease-out;
+}
+
+.file.is-done {
+  background: var(--success-soft);
+  border-color: #a7f3d0;
+}
+
+.file.is-error {
+  background: var(--danger-soft);
+  border-color: #fecaca;
+}
+
+.file-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #fff;
+  background: #64748b;
+  border-radius: 0.55rem;
+}
+
+.file-icon[data-kind='pdf'] {
+  background: #dc2626;
+}
+
+.file-icon[data-kind='excel'] {
+  background: #15803d;
+}
+
+.file-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.file-name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-state {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.is-done .file-state {
+  color: var(--success);
+}
+
+.is-error .file-state {
+  color: var(--danger);
+}
+
+.state-icon {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.state-icon.ok {
+  color: var(--success);
+}
+
+.state-icon.bad {
+  color: var(--danger);
+}
+
+.icon-button.small {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+}
+
+.icon-button.small svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.spinner {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid #c7d2fe;
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.spinner.light {
+  border-color: rgb(255 255 255 / 0.4);
+  border-top-color: #fff;
+}
+
+/* The small print under the box. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0 0.35rem;
+  color: var(--muted);
+}
+
+.privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.privacy svg {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+kbd {
+  padding: 0.05rem 0.35rem;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+}
+
+/* Bigger touch targets on a phone or tablet. */
+@media (pointer: coarse) {
+  .icon-button,
+  .send {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .icon-button.small {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.count.full {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(0.3rem);
+  }
+}
+
+/* The keyboard hint only helps people with a keyboard. */
+@media (max-width: 40rem) {
+  .keys span:not(.count) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+
+  .file {
+    animation: none;
+  }
+
+  .field,
+  .icon-button,
+  .send {
+    transition: none;
+  }
+}

@@ -8,10 +8,16 @@ import { AiSuggestionService } from '../../ai/services/ai-suggestion-service';
 import { PdfReceiptService } from '../../ai/services/pdf-receipt-service';
 import { PhotoReceiptService } from '../../ai/services/photo-receipt-service';
 import { ReceiptScanService } from '../../ai/services/receipt-scan-service';
+import { IndexingService } from '../../rag/services/indexing-service';
 import { Expense } from '../models/expense';
 import { ExpenseRepository } from '../repository/expense-repository';
 import { ExpenseService } from '../services/expense-service';
 import { ExpensePage } from './expense-page';
+
+/** Stands in for the indexing service, which needs a backend and Firestore. */
+function indexingStub() {
+  return { indexExpense: vi.fn(async () => 0), removeForExpense: vi.fn(async () => undefined) };
+}
 
 const now = new Date();
 const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -52,11 +58,13 @@ describe('ExpensePage edit and delete', () => {
     const memory = memoryRepository();
     const user = { uid: 'user-1' } as User;
     const scanner = () => new ReceiptScanService();
+    const indexing = indexingStub();
 
     TestBed.configureTestingModule({
       imports: [ExpensePage],
       providers: [
         provideRouter([]),
+        { provide: IndexingService, useValue: indexing },
         { provide: ExpenseService, useFactory: () => new ExpenseService(memory.repository) },
         { provide: AiSuggestionService, useFactory: () => new AiSuggestionService(new FakeAiSuggestionRepository()) },
         { provide: ReceiptScanService, useFactory: scanner },
@@ -82,7 +90,7 @@ describe('ExpensePage edit and delete', () => {
     });
 
     const fixture = TestBed.createComponent(ExpensePage);
-    return { fixture, compiled: fixture.nativeElement as HTMLElement, ...memory };
+    return { fixture, compiled: fixture.nativeElement as HTMLElement, indexing, ...memory };
   }
 
   async function settle(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
@@ -225,5 +233,87 @@ describe('ExpensePage edit and delete', () => {
 
     expect(saved).toHaveLength(3);
     expect(compiled.querySelectorAll('app-expense-list li')).toHaveLength(3);
+  });
+
+  it('makes a new expense searchable after it is saved, without waiting for it', async () => {
+    const { fixture, compiled, saved, indexing } = setup();
+    await settle(fixture);
+
+    type(compiled, 'amount', '30');
+    type(compiled, 'category', 'Groceries');
+    type(compiled, 'note', 'Supermarket shopping for the weekend');
+    compiled.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    const added = saved.find((expense) => expense.note === 'Supermarket shopping for the weekend');
+    expect(added).toBeDefined();
+    expect(indexing.indexExpense).toHaveBeenCalledWith(added, undefined);
+  });
+
+  it('keeps the expense when indexing is slow or fails', async () => {
+    const { fixture, compiled, saved, indexing } = setup();
+    indexing.indexExpense.mockImplementation(() => new Promise<number>(() => undefined));
+    await settle(fixture);
+
+    type(compiled, 'amount', '30');
+    type(compiled, 'category', 'Groceries');
+    type(compiled, 'note', 'Supermarket shopping for the weekend');
+    compiled.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(saved).toHaveLength(3);
+    expect(compiled.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('does not index an expense that failed to save', async () => {
+    const { fixture, compiled, state, indexing } = setup();
+    await settle(fixture);
+
+    type(compiled, 'amount', '30');
+    type(compiled, 'category', 'Groceries');
+    type(compiled, 'note', 'Supermarket shopping for the weekend');
+    state.failNextChange = true;
+    compiled.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(indexing.indexExpense).not.toHaveBeenCalled();
+  });
+
+  it('indexes an edited expense again', async () => {
+    const { fixture, compiled, indexing } = setup();
+    await settle(fixture);
+
+    rowButton(compiled, 'Milk and bread', 'Edit').click();
+    fixture.detectChanges();
+    type(compiled, 'note', 'Milk, bread and eggs for the whole week');
+    compiled.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+
+    expect(indexing.indexExpense).toHaveBeenCalledWith(expect.objectContaining({ id: 'a', note: 'Milk, bread and eggs for the whole week' }), undefined);
+  });
+
+  it('removes the chunks of an expense that is deleted', async () => {
+    const { fixture, compiled, indexing } = setup();
+    await settle(fixture);
+
+    rowButton(compiled, 'Train ticket', 'Delete').click();
+    fixture.detectChanges();
+    rowButton(compiled, 'Train ticket', 'Yes, delete').click();
+    await settle(fixture);
+
+    expect(indexing.removeForExpense).toHaveBeenCalledWith('b');
+  });
+
+  it('keeps the chunks when deleting fails', async () => {
+    const { fixture, compiled, state, indexing } = setup();
+    await settle(fixture);
+
+    rowButton(compiled, 'Train ticket', 'Delete').click();
+    fixture.detectChanges();
+    state.failNextChange = true;
+    rowButton(compiled, 'Train ticket', 'Yes, delete').click();
+    await settle(fixture);
+
+    expect(indexing.removeForExpense).not.toHaveBeenCalled();
   });
 });

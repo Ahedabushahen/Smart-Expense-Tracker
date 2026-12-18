@@ -1,0 +1,27 @@
+<div class="inner">
+<div class="hero">
+  <app-ai-avatar size="large" />
+  <h2>Your personal spending assistant</h2>
+  <p class="lead">Understand your finances, discover spending patterns, and make smarter financial decisions.</p>
+</div>
+
+<ul class="cards" aria-label="Suggested questions">
+  @for (suggestion of suggestions; track suggestion.question) {
+    <li>
+      <button type="button" class="card-button" (click)="ask.emit(suggestion.question)">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path [attr.d]="suggestion.icon" />
+          </svg>
+        </span>
+        <span class="text">
+          <span class="topic">{{ suggestion.topic }}</span>
+          <span class="question">{{ suggestion.question }}</span>
+        </span>
+      </button>
+    </li>
+  }
+</ul>
+
+<p class="hint">Or type your own question below. You can ask in English or Hebrew.</p>
+</div>

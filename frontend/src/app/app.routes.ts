@@ -14,6 +14,12 @@ export const routes: Routes = [
     canActivate: [requireAuthGuard, requireAcceptedTermsGuard],
   },
   {
+    path: 'chat',
+    // Loaded only when the chat is opened, so the first page stays small.
+    loadComponent: () => import('./features/chat/pages/chat-page').then((module) => module.ChatPage),
+    canActivate: [requireAuthGuard, requireAcceptedTermsGuard],
+  },
+  {
     path: 'accept-terms',
     component: AcceptTermsPage,
     canActivate: [requireAuthGuard],

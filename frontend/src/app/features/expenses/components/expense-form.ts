@@ -24,6 +24,11 @@ export class ExpenseForm {
   /** Emitted in edit mode, with the same id as the expense that was being edited. */
   readonly saved = output<Expense>();
   readonly cancelled = output<void>();
+  /**
+   * The text the receipt scan worked from, or an empty string when nothing was scanned. It is emitted
+   * right before `added` or `saved`, so the page can make the receipt searchable once the expense is saved.
+   */
+  readonly receiptText = output<string>();
 
   protected readonly categories = defaultCategories;
 
@@ -181,6 +186,8 @@ export class ExpenseForm {
       this.errors.set(errors);
       return;
     }
+
+    this.receiptText.emit(this.scanText() ?? '');
 
     if (editing) {
       // The page closes the edit, which empties the form.

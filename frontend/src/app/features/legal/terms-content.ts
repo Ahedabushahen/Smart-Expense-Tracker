@@ -5,7 +5,7 @@
  * Change `termsVersion` whenever the meaning of the text changes. Everyone is then asked to
  * accept the new version the next time they open the app.
  */
-export const termsVersion = '2026-12-16';
+export const termsVersion = '2026-12-16-2';
 export const termsUpdatedOn = 'December 16, 2026';
 
 /** Shown at the end of the terms when it is not empty. Fill it in before the app is public. */
@@ -23,7 +23,7 @@ export const termsSections: TermsSection[] = [
     id: 'about',
     title: 'About these terms',
     paragraphs: [
-      'Smart Expense Tracker ("the app") is a website that helps you record and review your own spending. By creating an account, signing in, or using the app, you agree to these terms. If you do not agree, please do not use the app.',
+      'AI Expense CRM ("the app") is a website that helps you record and review your own spending. By creating an account, signing in, or using the app, you agree to these terms. If you do not agree, please do not use the app.',
       'You must be old enough to enter an agreement where you live, or have the permission of a parent or guardian.',
     ],
   },
@@ -42,7 +42,7 @@ export const termsSections: TermsSection[] = [
     ],
     bullets: [
       'It is not financial, tax, legal, or accounting advice. Check anything important yourself.',
-      'Category suggestions, insights, and receipt scanning are automatic and can be wrong. Always check them before you rely on them.',
+      'Category suggestions, insights, receipt scanning, and the chat assistant are automatic and can be wrong. Always check them before you rely on them.',
       'The app does not connect to your bank, your cards, or your digital wallet, and it cannot move money.',
     ],
   },
@@ -69,6 +69,20 @@ export const termsSections: TermsSection[] = [
       'A receipt photo is read in your browser. The photo is not uploaded.',
       'To suggest a category, the note you typed (or the shop name found on a receipt) is sent to the app\'s suggestion service. If the person running the app has switched on a Google Gemini model, only that short text is sent to Google for this. Amounts, dates, and account details are not sent.',
       'You decide what to save. Nothing scanned or suggested is saved until you confirm it.',
+    ],
+  },
+  {
+    id: 'chat-assistant',
+    title: 'The chat assistant and your documents',
+    paragraphs: [
+      'The chat assistant answers questions about your spending. It is powered by a Google Gemini model that the person running the app has switched on. It does not calculate or look at your data itself: the app looks up your numbers in your own account and gives the assistant only the results it needs.',
+    ],
+    bullets: [
+      'What you type in the chat, and the results the app looks up to answer you (for example totals, expense notes, and snippets of your documents), are sent to Google to produce the answer. Account details are not sent.',
+      'If you add a PDF or Excel file, or save a receipt or a long note, its text is split into small pieces. The pieces are sent to Google to turn them into numbers for search by meaning, and the pieces and numbers are stored in your account. The original file is not stored. You can remove any of them, or all of them, in the chat page.',
+      'Google may handle data from the free tier of the Gemini service differently from paid services, and may use it to improve its products. Do not add files or write notes with information you would not want shared that way.',
+      'The assistant can make mistakes and can be fooled by text inside a document. It can only read your own data. It cannot add, change, or delete your expenses.',
+      'Files you export (Excel or PDF) are made in your browser and are not uploaded.',
     ],
   },
   {

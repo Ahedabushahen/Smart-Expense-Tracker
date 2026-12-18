@@ -3,9 +3,26 @@ form {
   gap: 1rem;
 }
 
+.form-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.form-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: 0.75rem;
+}
+
 h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
 }
 
 .row {
@@ -31,6 +48,10 @@ h2 {
   display: grid;
   gap: 0.5rem;
   justify-items: start;
+  padding: 0.7rem 0.8rem;
+  background: var(--surface-soft);
+  border: 1px dashed #c7d2fe;
+  border-radius: var(--radius);
 }
 
 .chips {

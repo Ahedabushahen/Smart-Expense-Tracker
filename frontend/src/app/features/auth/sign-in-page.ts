@@ -4,10 +4,11 @@ import { GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup } from 
 import { AuthSession } from '../../core/auth-session';
 import { auth } from '../../core/firebase';
 import { toAuthErrorMessage } from './auth-errors';
+import { Brand } from '../../shared/brand';
 
 @Component({
   selector: 'app-sign-in-page',
-  imports: [RouterLink],
+  imports: [Brand, RouterLink],
   templateUrl: './sign-in-page.html',
   styleUrl: './sign-in-page.css',
 })
