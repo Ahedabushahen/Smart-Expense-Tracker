@@ -40,8 +40,8 @@ export class ChatEmptyState {
       icon: 'M18 20V10M12 20V4M6 20v-6',
     },
     {
-      topic: 'Saving Tips',
-      question: 'How can I reduce my expenses?',
+      topic: 'Top categories',
+      question: 'What are my top spending categories this month?',
       icon: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
     },
   ];

@@ -56,15 +56,28 @@ export class ChatPage implements OnDestroy {
   protected readonly dragging = signal(false);
   /** Documents stay in a side drawer so the conversation can stay centered. */
   protected readonly documentsOpen = signal(false);
+  /**
+   * When true, new messages keep the view at the bottom.
+   * Scrolling up to read older messages turns this off so replies do not yank the page.
+   */
+  private stickToBottom = true;
+  /** True while the person has scrolled up in a long conversation. */
+  protected readonly jumpToLatest = signal(false);
 
   constructor() {
     void this.refreshSources();
 
-    // Keep the newest message in view as the conversation grows.
+    // Follow the newest message only while the person is already near the bottom.
     effect(() => {
       this.messages();
       this.waiting();
-      afterNextRender(() => this.scrollToEnd(), { injector: this.injector });
+      afterNextRender(() => {
+        if (this.stickToBottom) {
+          this.scrollToEnd();
+        } else {
+          this.syncJumpButton();
+        }
+      }, { injector: this.injector });
     });
   }
 
@@ -98,6 +111,9 @@ export class ChatPage implements OnDestroy {
     this.messages.update((list) => [...list, mine]);
     this.draft.set('');
     this.waiting.set(true);
+    // A new send always returns to the latest messages.
+    this.stickToBottom = true;
+    this.jumpToLatest.set(false);
 
     const inflight = new AbortController();
     this.inflight = inflight;
@@ -253,12 +269,42 @@ export class ChatPage implements OnDestroy {
     }
   }
 
+  /** Remembers whether the person is reading older messages or following the latest ones. */
+  protected onConversationScroll(): void {
+    const element = this.conversation()?.nativeElement;
+    if (!element || (this.messages().length === 0 && !this.waiting())) {
+      this.stickToBottom = true;
+      this.jumpToLatest.set(false);
+      return;
+    }
+
+    this.stickToBottom = nearBottom(element);
+    this.jumpToLatest.set(!this.stickToBottom);
+  }
+
+  /** One tap back to the newest message after scrolling up. */
+  protected goToLatest(): void {
+    this.stickToBottom = true;
+    this.jumpToLatest.set(false);
+    this.scrollToEnd();
+  }
+
   private scrollToEnd(): void {
     const element = this.conversation()?.nativeElement;
     // The welcome screen stays at its top; only a real conversation follows its newest message.
     if (element && (this.messages().length > 0 || this.waiting())) {
       element.scrollTop = element.scrollHeight;
+      this.jumpToLatest.set(false);
     }
+  }
+
+  private syncJumpButton(): void {
+    const element = this.conversation()?.nativeElement;
+    if (!element) {
+      return;
+    }
+
+    this.jumpToLatest.set(!nearBottom(element));
   }
 
   /** Adds an assistant message to the conversation. */
@@ -273,4 +319,11 @@ export class ChatPage implements OnDestroy {
     await this.session.signOut();
     await this.router.navigateByUrl('/sign-in');
   }
+}
+
+/** How far from the bottom still counts as "following" the chat (px). */
+const bottomSlack = 96;
+
+function nearBottom(element: HTMLElement): boolean {
+  return element.scrollHeight - element.scrollTop - element.clientHeight <= bottomSlack;
 }

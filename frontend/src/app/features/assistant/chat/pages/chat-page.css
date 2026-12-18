@@ -101,12 +101,62 @@ main {
   padding: 1.25rem 1rem 0.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Instant jumps: smooth CSS scroll fights the person when they roll through a long thread. */
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #c4c4c4 transparent;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .conversation {
-    scroll-behavior: smooth;
-  }
+.conversation::-webkit-scrollbar {
+  width: 0.65rem;
+}
+
+.conversation::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.conversation::-webkit-scrollbar-thumb {
+  background: #d4d4d4;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+.conversation::-webkit-scrollbar-thumb:hover {
+  background: #a3a3a3;
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+.jump-latest {
+  position: absolute;
+  bottom: 5.75rem;
+  left: 50%;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: #171717;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.1);
+  transform: translateX(-50%);
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.jump-latest:hover {
+  background: #fafafa;
+  border-color: #d4d4d4;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
 }
 
 .composer-area {
@@ -224,6 +274,10 @@ main {
 
   .composer-area {
     padding: 0.35rem 0.65rem 0.7rem;
+  }
+
+  .jump-latest {
+    bottom: 5.25rem;
   }
 }
 

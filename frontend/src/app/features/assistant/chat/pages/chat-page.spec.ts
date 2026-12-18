@@ -96,18 +96,72 @@ describe('ChatPage', () => {
     const { element, type, send, settle } = setup();
     const area = element.querySelector<HTMLElement>('.conversation')!;
     Object.defineProperty(area, 'scrollHeight', { value: 900, configurable: true });
+    Object.defineProperty(area, 'clientHeight', { value: 400, configurable: true });
 
     await type('hi');
     send().click();
     await settle();
 
     expect(area.scrollTop).toBe(900);
+    expect(element.querySelector('.jump-latest')).toBeNull();
+  });
+
+  it('does not yank the view down when the person is reading older messages', async () => {
+    let release!: (message: ChatMessage) => void;
+    const slow: ChatRepository = {
+      reply: () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    };
+    const { fixture, element, type, send, settle } = setup(slow);
+    const area = element.querySelector<HTMLElement>('.conversation')!;
+    Object.defineProperty(area, 'scrollHeight', { value: 1200, configurable: true });
+    Object.defineProperty(area, 'clientHeight', { value: 400, configurable: true });
+
+    await type('hi');
+    send().click();
+    await settle();
+
+    // Scroll up while the answer is still coming.
+    area.scrollTop = 80;
+    area.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(element.querySelector('.jump-latest')).not.toBeNull();
+
+    release({ id: 'a', role: 'assistant', text: 'Later answer.', sentAt: '2026-12-16T08:00:00.000Z' });
+    await settle();
+
+    expect(area.scrollTop).toBe(80);
+    expect(element.querySelector('.jump-latest')).not.toBeNull();
+  });
+
+  it('jumps back to the newest message when asked', async () => {
+    const { fixture, element, type, send, settle } = setup();
+    const area = element.querySelector<HTMLElement>('.conversation')!;
+    Object.defineProperty(area, 'scrollHeight', { value: 1200, configurable: true });
+    Object.defineProperty(area, 'clientHeight', { value: 400, configurable: true });
+
+    await type('hi');
+    send().click();
+    await settle();
+
+    area.scrollTop = 40;
+    area.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('.jump-latest')!.click();
+    fixture.detectChanges();
+
+    expect(area.scrollTop).toBe(1200);
+    expect(element.querySelector('.jump-latest')).toBeNull();
   });
 
   it('leaves the welcome screen at its top instead of scrolling it to the bottom', async () => {
     const { element, settle } = setup();
     const area = element.querySelector<HTMLElement>('.conversation')!;
     Object.defineProperty(area, 'scrollHeight', { value: 900, configurable: true });
+    Object.defineProperty(area, 'clientHeight', { value: 400, configurable: true });
 
     await settle();
 

@@ -25,7 +25,7 @@ describe('ChatEmptyState', () => {
       'Where does most of my money go?',
       'How much did I spend this month?',
       'Compare this month with last month.',
-      'How can I reduce my expenses?',
+      'What are my top spending categories this month?',
     ]);
     expect([...element.querySelectorAll('button')].every((button) => button.type === 'button')).toBe(true);
   });

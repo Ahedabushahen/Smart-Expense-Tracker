@@ -34,13 +34,22 @@
 
 <main (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
   <section class="chat" aria-label="Chat">
-    <div class="conversation" #conversation>
+    <div class="conversation" #conversation (scroll)="onConversationScroll()">
       @if (messages().length === 0 && !waiting()) {
         <app-chat-empty-state (ask)="ask($event)" />
       } @else {
         <app-chat-message-list [messages]="messages()" [typing]="waiting()" />
       }
     </div>
+
+    @if (jumpToLatest()) {
+      <button type="button" class="jump-latest" (click)="goToLatest()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M19 12l-7 7-7-7" />
+        </svg>
+        Jump to latest
+      </button>
+    }
 
     <div class="composer-area">
       <div class="composer-wrap">
