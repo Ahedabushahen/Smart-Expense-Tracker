@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { keywordGroups } from '../src/keyword-data.js';
+import { keywordGroups } from '../src/suggest/keyword-data.js';
 
 export const frontendKeywordFile = fileURLToPath(
-  new URL('../../frontend/src/app/features/ai/repository/keyword-groups.ts', import.meta.url),
+  new URL('../../frontend/src/app/features/expenses/ai/repository/keyword-groups.ts', import.meta.url),
 );
 
 /** The exact text the generated Angular file must contain. */

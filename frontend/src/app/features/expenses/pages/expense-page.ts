@@ -2,11 +2,11 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthSession } from '../../../core/auth-session';
-import { ChatRobot } from '../../chat/components/chat-robot';
-import { MonthInsightPanel } from '../../ai/components/month-insight-panel';
-import { MonthInsight } from '../../ai/models/month-insight';
-import { MonthInsightService } from '../../ai/services/month-insight-service';
-import { IndexingService } from '../../rag/services/indexing-service';
+import { ChatRobot } from '../../assistant/chat/components/chat-robot';
+import { MonthInsightPanel } from '../ai/components/month-insight-panel';
+import { MonthInsight } from '../ai/models/month-insight';
+import { MonthInsightService } from '../ai/services/month-insight-service';
+import { IndexingService } from '../../assistant/documents/services/indexing-service';
 import { ExpenseForm } from '../components/expense-form';
 import { ExpenseList } from '../components/expense-list';
 import { ExpenseTotals } from '../components/expense-totals';

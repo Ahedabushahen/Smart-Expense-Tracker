@@ -6,17 +6,17 @@ import { User } from 'firebase/auth';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthSession } from './core/auth-session';
-import { FakeAiSuggestionRepository } from './features/ai/repository/fake-ai-suggestion-repository';
-import { AiSuggestionService } from './features/ai/services/ai-suggestion-service';
-import { PdfReceiptService } from './features/ai/services/pdf-receipt-service';
-import { PhotoReceiptService } from './features/ai/services/photo-receipt-service';
-import { ReceiptScanService } from './features/ai/services/receipt-scan-service';
-import { CHAT_REPOSITORY } from './features/chat/repository/chat-repository';
-import { FakeChatRepository } from './features/chat/repository/fake-chat-repository';
+import { FakeAiSuggestionRepository } from './features/expenses/ai/repository/fake-ai-suggestion-repository';
+import { AiSuggestionService } from './features/expenses/ai/services/ai-suggestion-service';
+import { PdfReceiptService } from './features/expenses/ai/services/pdf-receipt-service';
+import { PhotoReceiptService } from './features/expenses/ai/services/photo-receipt-service';
+import { ReceiptScanService } from './features/expenses/ai/services/receipt-scan-service';
+import { CHAT_REPOSITORY } from './features/assistant/chat/repository/chat-repository';
+import { FakeChatRepository } from './features/assistant/chat/repository/fake-chat-repository';
 import { FakeExpenseRepository } from './features/expenses/repository/fake-expense-repository';
 import { ExpenseService } from './features/expenses/services/expense-service';
-import { DocumentLibrary } from './features/rag/services/document-library';
-import { IndexingService } from './features/rag/services/indexing-service';
+import { DocumentLibrary } from './features/assistant/documents/services/document-library';
+import { IndexingService } from './features/assistant/documents/services/indexing-service';
 import { FakeTermsAcceptanceRepository } from './features/legal/repository/fake-terms-acceptance-repository';
 import { TermsAcceptanceService } from './features/legal/services/terms-acceptance-service';
 import { termsVersion } from './features/legal/terms-content';
@@ -126,7 +126,8 @@ describe('App', () => {
     harness.fixture.detectChanges();
 
     expect(TestBed.inject(Router).url).toBe('/chat');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Chat about my spending');
+    expect(harness.routeNativeElement?.querySelector('[aria-label="Chat"]')).toBeTruthy();
+    expect(harness.routeNativeElement?.querySelector('a[href="/"][aria-label="Back to expenses"]')).toBeTruthy();
 
     harness.routeNativeElement?.querySelector<HTMLAnchorElement>('a[href="/"]')?.click();
     await harness.fixture.whenStable();

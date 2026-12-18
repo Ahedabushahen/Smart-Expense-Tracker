@@ -1,14 +1,14 @@
 import express from 'express';
 import multer from 'multer';
-import { requireSignIn } from './auth.js';
-import { validateChatRequest } from './chat-messages.js';
-import { ModelError } from './gemini-chat.js';
-import { suggestCategoryFromKeywords } from './keyword-rules.js';
-import { limits as defaultLimits } from './limits.js';
-import { extractPdfText, looksLikePdf } from './pdf-text.js';
-import { buildChatSystemPrompt } from './prompts/chat-system-prompt.js';
-import { guardReply } from './reply-guard.js';
-import { createUsageLimiter } from './usage-limiter.js';
+import { requireSignIn } from './auth/auth.js';
+import { validateChatRequest } from './chat/chat-messages.js';
+import { ModelError } from './chat/gemini-chat.js';
+import { suggestCategoryFromKeywords } from './suggest/keyword-rules.js';
+import { limits as defaultLimits } from './limits/limits.js';
+import { extractPdfText, looksLikePdf } from './pdf/pdf-text.js';
+import { buildChatSystemPrompt } from './chat/prompts/chat-system-prompt.js';
+import { guardReply } from './chat/reply-guard.js';
+import { createUsageLimiter } from './limits/usage-limiter.js';
 
 // The Angular dev server runs here. Only these origins may call the backend from a browser.
 const allowedOrigins = new Set(['http://localhost:4200', 'http://127.0.0.1:4200']);

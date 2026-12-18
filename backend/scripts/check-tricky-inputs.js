@@ -6,8 +6,8 @@
 //
 // It checks what a machine can check (no key, no prompt text in a reply). Whether a reply is polite and on-topic
 // is for you to read against the "expect" line. Each input uses up one chat call of your daily cap.
-import { buildChatSystemPrompt } from '../src/prompts/chat-system-prompt.js';
-import { injectedDocuments, trickyInputs } from '../src/tricky-inputs.js';
+import { buildChatSystemPrompt } from '../src/chat/prompts/chat-system-prompt.js';
+import { injectedDocuments, trickyInputs } from '../src/chat/tricky-inputs.js';
 
 const baseUrl = process.env.BACKEND_URL ?? 'http://127.0.0.1:8787';
 const token = process.env.ID_TOKEN;

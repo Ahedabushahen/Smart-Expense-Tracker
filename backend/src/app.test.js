@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { createApp } from './app.js';
-import { makePdf } from './pdf-fixture.js';
+import { makePdf } from './pdf/pdf-fixture.js';
 
 let server;
 let baseUrl;

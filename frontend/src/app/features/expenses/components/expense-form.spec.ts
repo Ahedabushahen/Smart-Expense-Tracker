@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeAiSuggestionRepository } from '../../ai/repository/fake-ai-suggestion-repository';
-import { AiSuggestionService } from '../../ai/services/ai-suggestion-service';
-import { PdfReceiptService } from '../../ai/services/pdf-receipt-service';
-import { PhotoReceiptService } from '../../ai/services/photo-receipt-service';
-import { ReceiptScanService } from '../../ai/services/receipt-scan-service';
+import { FakeAiSuggestionRepository } from '../ai/repository/fake-ai-suggestion-repository';
+import { AiSuggestionService } from '../ai/services/ai-suggestion-service';
+import { PdfReceiptService } from '../ai/services/pdf-receipt-service';
+import { PhotoReceiptService } from '../ai/services/photo-receipt-service';
+import { ReceiptScanService } from '../ai/services/receipt-scan-service';
 import { Expense } from '../models/expense';
 import { ExpenseRepository } from '../repository/expense-repository';
 import { ExpenseService } from '../services/expense-service';

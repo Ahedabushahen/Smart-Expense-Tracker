@@ -16,7 +16,7 @@ export const routes: Routes = [
   {
     path: 'chat',
     // Loaded only when the chat is opened, so the first page stays small.
-    loadComponent: () => import('./features/chat/pages/chat-page').then((module) => module.ChatPage),
+    loadComponent: () => import('./features/assistant/chat/pages/chat-page').then((module) => module.ChatPage),
     canActivate: [requireAuthGuard, requireAcceptedTermsGuard],
   },
   {

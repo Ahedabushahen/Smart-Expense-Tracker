@@ -1,8 +1,8 @@
 import { createApp } from './app.js';
-import { createTokenVerifier } from './auth.js';
-import { createGeminiChat } from './gemini-chat.js';
-import { createGeminiEmbedder } from './gemini-embedder.js';
-import { createGeminiSuggester } from './gemini-suggester.js';
+import { createTokenVerifier } from './auth/auth.js';
+import { createGeminiChat } from './chat/gemini-chat.js';
+import { createGeminiEmbedder } from './embed/gemini-embedder.js';
+import { createGeminiSuggester } from './suggest/gemini-suggester.js';
 
 const port = Number(process.env.PORT ?? 8787);
 

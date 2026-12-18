@@ -1,9 +1,9 @@
 import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { ReceiptScan } from '../../ai/components/receipt-scan';
-import { AiSuggestion, CategoryOption } from '../../ai/models/ai-suggestion';
-import { defaultCategories } from '../../ai/models/categories';
-import { ReceiptScanResult } from '../../ai/models/receipt-scan-result';
-import { AiSuggestionService } from '../../ai/services/ai-suggestion-service';
+import { ReceiptScan } from '../ai/components/receipt-scan';
+import { AiSuggestion, CategoryOption } from '../ai/models/ai-suggestion';
+import { defaultCategories } from '../ai/models/categories';
+import { ReceiptScanResult } from '../ai/models/receipt-scan-result';
+import { AiSuggestionService } from '../ai/services/ai-suggestion-service';
 import { Expense } from '../models/expense';
 import { ExpenseService } from '../services/expense-service';
 
