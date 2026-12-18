@@ -3,10 +3,10 @@
 }
 
 .documents {
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  padding: 0.85rem;
+  background: #fafafa;
+  border: 1px solid #e5e5e5;
+  border-radius: 1rem;
 }
 
 .head {

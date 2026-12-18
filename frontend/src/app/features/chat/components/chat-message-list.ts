@@ -16,7 +16,7 @@ export class ChatMessageList {
   private readonly downloads = inject(DownloadRegistry);
 
   readonly messages = input.required<ChatMessage[]>();
-  /** True while an answer is being made: shows the animated "typing" row. */
+  /** True while an answer is being made: shows the animated "Thinking…" row. */
   readonly typing = input(false);
 
   /** The time of day a message was sent, in the person's own locale, for example "10:32". */

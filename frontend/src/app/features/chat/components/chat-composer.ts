@@ -14,7 +14,7 @@ import { AttachmentStatus } from '../models/attachment-status';
 export class ChatComposer {
   readonly draft = input.required<string>();
   readonly maxLength = input.required<number>();
-  /** True while the assistant is answering: sending is paused. */
+  /** True while the assistant is answering: Send becomes Stop. */
   readonly busy = input(false);
   /** True while a file is being read: attaching another is paused. */
   readonly uploading = input(false);
@@ -22,6 +22,8 @@ export class ChatComposer {
 
   readonly draftChange = output<string>();
   readonly send = output<void>();
+  /** Stops the answer that is still being made, so a new message can be sent. */
+  readonly stop = output<void>();
   readonly filePicked = output<File>();
   readonly attachmentDismissed = output<void>();
 

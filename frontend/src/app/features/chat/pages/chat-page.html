@@ -1,41 +1,49 @@
 <header class="topbar">
   <div class="topbar-inner">
-    <app-brand />
-    <button type="button" class="btn btn-secondary btn-sm" (click)="signOut()">Sign out</button>
+    <div class="top-left">
+      <a routerLink="/" class="icon-nav" aria-label="Back to expenses" title="Back to expenses">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+      </a>
+      <app-brand />
+    </div>
+
+    <div class="top-right">
+      <button
+        type="button"
+        class="icon-nav docs-toggle"
+        [class.active]="documentsOpen()"
+        [attr.aria-expanded]="documentsOpen()"
+        aria-controls="documents-drawer"
+        (click)="toggleDocuments()"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" />
+        </svg>
+        <span class="docs-label">Documents</span>
+        @if (sources().length > 0) {
+          <span class="badge">{{ sources().length }}</span>
+        }
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm sign-out" (click)="signOut()">Sign out</button>
+    </div>
   </div>
 </header>
 
-<main>
-  <div class="page-head">
-    <div class="titles">
-      <div class="title-row">
-        <h1>Chat about my spending</h1>
-        <span class="ai-badge">
-          <span class="spark" aria-hidden="true"></span>
-          AI assistant
-        </span>
-      </div>
-      <p class="subtitle">Ask about your expenses, budgets, and receipts. Every answer comes from your own data.</p>
+<main (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+  <section class="chat" aria-label="Chat">
+    <div class="conversation" #conversation>
+      @if (messages().length === 0 && !waiting()) {
+        <app-chat-empty-state (ask)="ask($event)" />
+      } @else {
+        <app-chat-message-list [messages]="messages()" [typing]="waiting()" />
+      }
     </div>
-    <a routerLink="/" class="btn btn-secondary btn-sm back">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 12H5M12 19l-7-7 7-7" />
-      </svg>
-      Back to expenses
-    </a>
-  </div>
 
-  <div class="layout" (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
-    <section class="chat" aria-label="Chat">
-      <div class="conversation" #conversation>
-        @if (messages().length === 0 && !waiting()) {
-          <app-chat-empty-state (ask)="ask($event)" />
-        } @else {
-          <app-chat-message-list [messages]="messages()" [typing]="waiting()" />
-        }
-      </div>
-
-      <div class="composer-area">
+    <div class="composer-area">
+      <div class="composer-wrap">
         <app-chat-composer
           [draft]="draft()"
           [maxLength]="maxMessageChars"
@@ -44,41 +52,60 @@
           [attachment]="attachment()"
           (draftChange)="setDraft($event)"
           (send)="send()"
+          (stop)="stopReply()"
           (filePicked)="addFile($event)"
           (attachmentDismissed)="dismissAttachment()"
         />
       </div>
+    </div>
 
-      @if (dragging()) {
-        <div class="drop-overlay" aria-hidden="true">
-          <div class="drop-box">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
-            </svg>
-            <strong>Drop a PDF or Excel file to add it</strong>
-            <span>Only its text is kept, never the file.</span>
-          </div>
+    @if (dragging()) {
+      <div class="drop-overlay" aria-hidden="true">
+        <div class="drop-box">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+          </svg>
+          <strong>Drop a PDF or Excel file to add it</strong>
+          <span>Only its text is kept, never the file.</span>
         </div>
-      }
-    </section>
-
-    <aside class="side" aria-label="Documents">
-      @if (documentsError(); as message) {
-        <p class="alert alert-error" role="alert">{{ message }}</p>
-      }
-
-      <app-documents-panel
-        [sources]="sources()"
-        [busy]="removing()"
-        (remove)="removeSource($event)"
-        (removeAll)="removeAllSources()"
-        (add)="openFilePicker()"
-      />
-
-      <p class="tip">
-        <app-ai-avatar />
-        <span>Add a bill, a receipt, or a spreadsheet, then ask me about it. You can also drag a file onto the chat.</span>
-      </p>
-    </aside>
-  </div>
+      </div>
+    }
+  </section>
 </main>
+
+@if (documentsOpen()) {
+  <button type="button" class="drawer-scrim" aria-label="Close documents" (click)="closeDocuments()"></button>
+}
+
+<aside
+  id="documents-drawer"
+  class="documents-drawer"
+  [class.open]="documentsOpen()"
+  aria-label="Documents"
+  [attr.aria-hidden]="!documentsOpen()"
+>
+  <div class="drawer-head">
+    <h2>My documents</h2>
+    <button type="button" class="icon-nav" aria-label="Close documents" (click)="closeDocuments()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  @if (documentsError(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  <app-documents-panel
+    [sources]="sources()"
+    [busy]="removing()"
+    (remove)="removeSource($event)"
+    (removeAll)="removeAllSources()"
+    (add)="openFilePicker()"
+  />
+
+  <p class="tip">
+    Add a bill, receipt, or spreadsheet, then ask about it. You can also drag a file onto the chat.
+  </p>
+</aside>

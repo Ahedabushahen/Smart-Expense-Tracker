@@ -41,7 +41,9 @@ describe('ChatPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const input = element.querySelector<HTMLTextAreaElement>('textarea')!;
-    const send = element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    // Re-query each time: while Thinking, Send is replaced by Stop.
+    const send = () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const stop = () => element.querySelector<HTMLButtonElement>('button.stop')!;
 
     const type = async (text: string) => {
       input.value = text;
@@ -55,7 +57,7 @@ describe('ChatPage', () => {
       fixture.detectChanges();
     };
 
-    return { fixture, element, input, send, type, settle, library };
+    return { fixture, element, input, send, stop, type, settle, library };
   }
 
   const bubbles = (element: HTMLElement) =>
@@ -65,8 +67,8 @@ describe('ChatPage', () => {
     const { element } = setup();
 
     const welcome = element.querySelector('app-chat-empty-state');
-    expect(welcome?.textContent).toContain('Your personal spending assistant');
-    expect(welcome?.querySelectorAll('button')).toHaveLength(6);
+    expect(welcome?.textContent).toContain('How can I help with your finances?');
+    expect(welcome?.querySelectorAll('button')).toHaveLength(4);
     expect(element.querySelector('.message')).toBeNull();
   });
 
@@ -96,7 +98,7 @@ describe('ChatPage', () => {
     Object.defineProperty(area, 'scrollHeight', { value: 900, configurable: true });
 
     await type('hi');
-    send.click();
+    send().click();
     await settle();
 
     expect(area.scrollTop).toBe(900);
@@ -116,7 +118,7 @@ describe('ChatPage', () => {
     const { element, input, send, type, settle } = setup();
 
     await type('hi');
-    send.click();
+    send().click();
     await settle();
 
     const shown = bubbles(element);
@@ -128,17 +130,17 @@ describe('ChatPage', () => {
   it('does not send empty text', async () => {
     const { element, send, type, settle } = setup();
 
-    expect(send.disabled).toBe(true);
+    expect(send().disabled).toBe(true);
 
     await type('   ');
-    send.click();
+    send().click();
     await settle();
 
-    expect(send.disabled).toBe(true);
+    expect(send().disabled).toBe(true);
     expect(element.querySelector('.message')).toBeNull();
   });
 
-  it('disables Send and shows "Typing…" while a reply is loading', async () => {
+  it('shows Stop and "Thinking…" while a reply is loading', async () => {
     let finish!: (message: ChatMessage) => void;
     const slow: ChatRepository = {
       reply: () => new Promise<ChatMessage>((resolve) => (finish = resolve)),
@@ -146,12 +148,12 @@ describe('ChatPage', () => {
     const { fixture, element, send, type } = setup(slow);
 
     await type('hi');
-    send.click();
+    send().click();
     fixture.detectChanges();
 
-    expect(element.querySelector('.typing')?.textContent).toContain('Typing…');
-    await type('another');
-    expect(send.disabled).toBe(true);
+    expect(element.querySelector('.typing')?.textContent).toContain('Thinking…');
+    expect(element.querySelector('button[type="submit"]')).toBeNull();
+    expect(element.querySelector('button.stop')?.getAttribute('aria-label')).toBe('Stop answering');
 
     finish({ id: 'a', role: 'assistant', text: 'Hello!', sentAt: '2026-12-16T08:00:00.000Z' });
     await fixture.whenStable();
@@ -159,7 +161,50 @@ describe('ChatPage', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('.typing')).toBeNull();
+    expect(element.querySelector('button[type="submit"]')).not.toBeNull();
     expect(bubbles(element)).toEqual(['hi', 'Hello!']);
+  });
+
+  it('stops a loading reply so a new message can be sent', async () => {
+    let signal: AbortSignal | undefined;
+    let calls = 0;
+    const repo: ChatRepository = {
+      reply: (_messages, options) => {
+        calls += 1;
+        signal = options?.signal;
+        if (calls === 1) {
+          return new Promise<ChatMessage>((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+          });
+        }
+        return Promise.resolve({
+          id: 'a2',
+          role: 'assistant',
+          text: 'Got your new message.',
+          sentAt: '2026-12-16T08:00:00.000Z',
+        });
+      },
+    };
+    const { fixture, element, send, stop, type, settle } = setup(repo);
+
+    await type('hi');
+    send().click();
+    fixture.detectChanges();
+    expect(signal?.aborted).toBe(false);
+
+    stop().click();
+    await settle();
+
+    expect(signal?.aborted).toBe(true);
+    expect(element.querySelector('.typing')).toBeNull();
+    expect(bubbles(element)).toEqual(['hi']);
+    expect(send()).not.toBeNull();
+
+    await type('something new');
+    send().click();
+    await settle();
+
+    expect(bubbles(element)).toEqual(['hi', 'something new', 'Got your new message.']);
   });
 
   it('shows a clear assistant message when the reply fails', async () => {
@@ -167,13 +212,13 @@ describe('ChatPage', () => {
     const { element, send, type, settle } = setup(broken);
 
     await type('hi');
-    send.click();
+    send().click();
     await settle();
 
     expect(bubbles(element)[1]).toContain('something went wrong');
     expect(element.querySelector('.typing')).toBeNull();
     await type('try again');
-    expect(send.disabled).toBe(false);
+    expect(send().disabled).toBe(false);
   });
 
   it('sends the whole conversation to the repository', async () => {
@@ -187,10 +232,10 @@ describe('ChatPage', () => {
     const { send, type, settle } = setup(spy);
 
     await type('first');
-    send.click();
+    send().click();
     await settle();
     await type('second');
-    send.click();
+    send().click();
     await settle();
 
     expect(seen).toEqual([1, 3]);
@@ -199,7 +244,24 @@ describe('ChatPage', () => {
   it('links back to the expense page', () => {
     const { element } = setup();
 
-    expect(element.querySelector('a[href="/"]')?.textContent).toContain('Back to expenses');
+    expect(element.querySelector('a[href="/"]')?.getAttribute('aria-label')).toBe('Back to expenses');
+  });
+
+  it('keeps documents in a drawer that opens from the header', () => {
+    const { fixture, element } = setup();
+
+    expect(element.querySelector('.documents-drawer')?.classList.contains('open')).toBe(false);
+
+    element.querySelector<HTMLButtonElement>('.docs-toggle')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.documents-drawer')?.classList.contains('open')).toBe(true);
+    expect(element.querySelector('.drawer-scrim')).not.toBeNull();
+
+    element.querySelector<HTMLButtonElement>('.drawer-scrim')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.documents-drawer')?.classList.contains('open')).toBe(false);
   });
 
   it('limits how long a message can be', () => {
@@ -219,7 +281,7 @@ describe('ChatPage', () => {
     const { fixture, send, type } = setup(slow);
 
     await type('hi');
-    send.click();
+    send().click();
     fixture.detectChanges();
     expect(signal?.aborted).toBe(false);
 
@@ -316,13 +378,13 @@ describe('ChatPage', () => {
 
       it('shows a drop hint while a file is dragged over, and hides it when it leaves', async () => {
         const { fixture, element } = setup();
-        const layout = element.querySelector('.layout')!;
+        const surface = element.querySelector('main')!;
 
-        layout.dispatchEvent(dragEvent('dragover'));
+        surface.dispatchEvent(dragEvent('dragover'));
         fixture.detectChanges();
         expect(element.querySelector('.drop-overlay')?.textContent).toContain('Drop a PDF or Excel file');
 
-        layout.dispatchEvent(dragEvent('dragleave'));
+        surface.dispatchEvent(dragEvent('dragleave'));
         fixture.detectChanges();
         expect(element.querySelector('.drop-overlay')).toBeNull();
       });
@@ -332,7 +394,7 @@ describe('ChatPage', () => {
         const { fixture, element, settle } = setup(new FakeChatRepository(), library);
         const file = new File(['%PDF'], 'dropped.pdf');
 
-        element.querySelector('.layout')!.dispatchEvent(dragEvent('drop', [file]));
+        element.querySelector('main')!.dispatchEvent(dragEvent('drop', [file]));
         await settle();
 
         expect(library.addFile).toHaveBeenCalledWith(file, expect.anything());
@@ -346,7 +408,7 @@ describe('ChatPage', () => {
         const event = new Event('dragover', { bubbles: true, cancelable: true });
         Object.defineProperty(event, 'dataTransfer', { value: { types: ['text/plain'], files: [] } });
 
-        element.querySelector('.layout')!.dispatchEvent(event);
+        element.querySelector('main')!.dispatchEvent(event);
         fixture.detectChanges();
 
         expect(element.querySelector('.drop-overlay')).toBeNull();

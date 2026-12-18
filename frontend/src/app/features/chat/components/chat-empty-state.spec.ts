@@ -13,21 +13,19 @@ describe('ChatEmptyState', () => {
   it('introduces the assistant with a heading and a subtitle', () => {
     const { element } = render();
 
-    expect(element.querySelector('h2')?.textContent).toBe('Your personal spending assistant');
-    expect(element.querySelector('.lead')?.textContent).toContain('Understand your finances, discover spending patterns');
+    expect(element.querySelector('h2')?.textContent).toBe('How can I help with your finances?');
+    expect(element.querySelector('.lead')?.textContent).toContain('Ask questions about your expenses');
   });
 
-  it('offers the six suggested questions as buttons', () => {
+  it('offers the four suggested questions as buttons', () => {
     const { element } = render();
 
     const questions = [...element.querySelectorAll('.question')].map((item) => item.textContent);
     expect(questions).toEqual([
       'Where does most of my money go?',
       'How much did I spend this month?',
-      'Compare my spending this month vs. last month.',
-      'What are my biggest expenses?',
-      'How can I reduce my monthly spending?',
-      'Show my spending by category.',
+      'Compare this month with last month.',
+      'How can I reduce my expenses?',
     ]);
     expect([...element.querySelectorAll('button')].every((button) => button.type === 'button')).toBe(true);
   });
@@ -37,12 +35,12 @@ describe('ChatEmptyState', () => {
 
     element.querySelectorAll<HTMLButtonElement>('button')[2].click();
 
-    expect(asked).toEqual(['Compare my spending this month vs. last month.']);
+    expect(asked).toEqual(['Compare this month with last month.']);
   });
 
   it('hides its decorative icons from screen readers', () => {
     const { element } = render();
 
-    expect(element.querySelectorAll('.icon[aria-hidden="true"]')).toHaveLength(6);
+    expect(element.querySelectorAll('.icon[aria-hidden="true"]')).toHaveLength(4);
   });
 });

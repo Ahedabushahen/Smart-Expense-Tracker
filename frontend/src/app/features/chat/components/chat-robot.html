@@ -1,5 +1,10 @@
 @if (!hidden()) {
-  <div class="mascot no-print">
+  <div
+    class="mascot no-print"
+    [class.up]="up()"
+    (pointerenter)="stayUp()"
+    (pointerleave)="resumePeek()"
+  >
     <button type="button" class="close" aria-label="Hide the assistant robot" (click)="hide()">
       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
         <path d="M6 6l12 12M18 6L6 18" />
@@ -9,6 +14,10 @@
     <a class="robot-link" routerLink="/chat">
       <span class="bubble">Hi! Let's chat and make a plan for your spending.</span>
 
+      <!--
+        The stage is a fixed hit box. Hover targets this box, not the moving SVG,
+        so the peek animation cannot slide the robot out from under the pointer.
+      -->
       <span class="stage" aria-hidden="true">
         <svg class="robot" viewBox="0 -6 180 156" focusable="false">
           <defs>

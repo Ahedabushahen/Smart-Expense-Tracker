@@ -15,24 +15,28 @@
   gap: 0.5rem;
 }
 
-/* The input row: attach, text, send. */
+/* The input row: attach, text, send — a soft rounded composer like a modern AI chat. */
 .field {
   display: flex;
   align-items: flex-end;
-  gap: 0.4rem;
-  padding: 0.4rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  gap: 0.35rem;
+  padding: 0.55rem 0.55rem 0.55rem 0.45rem;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 1.35rem;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 8px 24px rgb(15 23 42 / 0.04);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
 }
 
 .field:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgb(79 70 229 / 0.12);
+  border-color: #c7d2fe;
+  box-shadow:
+    0 0 0 3px rgb(79 70 229 / 0.12),
+    0 8px 24px rgb(15 23 42 / 0.05);
 }
 
 textarea {
@@ -55,7 +59,8 @@ textarea::placeholder {
 }
 
 .icon-button,
-.send {
+.send,
+.stop {
   display: grid;
   flex: none;
   place-items: center;
@@ -74,7 +79,8 @@ textarea::placeholder {
 }
 
 .icon-button svg,
-.send svg {
+.send svg,
+.stop svg {
   width: 1.2rem;
   height: 1.2rem;
 }
@@ -90,7 +96,8 @@ textarea::placeholder {
 
 .attach:focus-within,
 .icon-button:focus-visible,
-.send:focus-visible {
+.send:focus-visible,
+.stop:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
@@ -103,12 +110,13 @@ textarea::placeholder {
 
 .send {
   color: #fff;
-  background: var(--primary);
-  box-shadow: 0 2px 6px rgb(79 70 229 / 0.35);
+  background: #171717;
+  border-radius: 999px;
+  box-shadow: none;
 }
 
 .send:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: #404040;
   transform: translateY(-1px);
 }
 
@@ -117,17 +125,27 @@ textarea::placeholder {
 }
 
 .send:disabled {
-  color: #94a3b8;
+  color: #a3a3a3;
   cursor: not-allowed;
-  background: #e2e8f0;
+  background: #e5e5e5;
   box-shadow: none;
 }
 
-.send:has(.spinner) {
+/* Shown while an answer is being made: stops it so a new message can be sent. */
+.stop {
   color: #fff;
-  background: var(--primary);
-  cursor: progress;
-  opacity: 0.85;
+  background: #171717;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.stop:hover {
+  background: #404040;
+  transform: translateY(-1px);
+}
+
+.stop:active {
+  transform: translateY(0);
 }
 
 /* The file that was just added. */
@@ -246,28 +264,37 @@ textarea::placeholder {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0 0.35rem;
-  color: var(--muted);
+  justify-content: center;
+  gap: 0.35rem 1rem;
+  padding: 0.15rem 0.5rem 0;
+  color: #a3a3a3;
+  text-align: center;
 }
 
 .privacy {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.privacy svg {
-  flex: none;
-  width: 0.85rem;
-  height: 0.85rem;
+  display: block;
+  max-width: 36rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #a3a3a3;
 }
 
 .keys {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .foot {
+    justify-content: space-between;
+    text-align: start;
+  }
 }
 
 kbd {

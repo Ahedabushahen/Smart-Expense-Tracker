@@ -9,9 +9,10 @@ describe('ChatComposer', () => {
     set({ draft: '', maxLength: 100, ...inputs });
     fixture.detectChanges();
 
-    const events = { drafts: [] as string[], sends: 0, files: [] as File[], dismissed: 0 };
+    const events = { drafts: [] as string[], sends: 0, stops: 0, files: [] as File[], dismissed: 0 };
     fixture.componentInstance.draftChange.subscribe((text) => events.drafts.push(text));
     fixture.componentInstance.send.subscribe(() => (events.sends += 1));
+    fixture.componentInstance.stop.subscribe(() => (events.stops += 1));
     fixture.componentInstance.filePicked.subscribe((file) => events.files.push(file));
     fixture.componentInstance.attachmentDismissed.subscribe(() => (events.dismissed += 1));
 
@@ -25,7 +26,8 @@ describe('ChatComposer', () => {
         fixture.detectChanges();
       },
       textarea: element.querySelector('textarea')!,
-      sendButton: element.querySelector<HTMLButtonElement>('button[type="submit"]')!,
+      sendButton: element.querySelector<HTMLButtonElement>('button[type="submit"]'),
+      stopButton: element.querySelector<HTMLButtonElement>('button.stop'),
     };
   }
 
@@ -37,7 +39,7 @@ describe('ChatComposer', () => {
     expect(element.querySelector('label[for="chat-input"]')?.textContent).toBe('Your message');
     expect(textarea.id).toBe('chat-input');
     expect(element.querySelector('input[type="file"]')?.getAttribute('aria-label')).toBe('Add a PDF or Excel file');
-    expect(sendButton.getAttribute('aria-label')).toBe('Send message');
+    expect(sendButton?.getAttribute('aria-label')).toBe('Send message');
   });
 
   it('reports what is typed and limits the length', () => {
@@ -62,16 +64,19 @@ describe('ChatComposer', () => {
     expect(plain.defaultPrevented).toBe(true);
   });
 
-  it('keeps Send off for an empty box and while an answer is being made', () => {
+  it('keeps Send off for an empty box, and shows Stop while an answer is being made', () => {
     const empty = render({ draft: '   ' });
-    expect(empty.sendButton.disabled).toBe(true);
+    expect(empty.sendButton?.disabled).toBe(true);
 
     const busy = render({ draft: 'hi', busy: true });
-    expect(busy.sendButton.disabled).toBe(true);
-    expect(busy.element.querySelector('.send .spinner')).not.toBeNull();
+    expect(busy.sendButton).toBeNull();
+    expect(busy.stopButton?.getAttribute('aria-label')).toBe('Stop answering');
+    busy.stopButton!.click();
+    expect(busy.events.stops).toBe(1);
 
     const ready = render({ draft: 'hi' });
-    expect(ready.sendButton.disabled).toBe(false);
+    expect(ready.sendButton?.disabled).toBe(false);
+    expect(ready.stopButton).toBeNull();
   });
 
   it('reports the picked file and lets the same file be picked again', () => {
@@ -140,7 +145,9 @@ describe('ChatComposer', () => {
   it('shows the privacy note and the keyboard hint', () => {
     const { element } = render();
 
-    expect(element.querySelector('.privacy')?.textContent).toContain('The file is read on your computer. Only its text is kept, never the file.');
+    expect(element.querySelector('.privacy')?.textContent).toContain(
+      'AI responses are generated based on your financial data. Please verify important information.',
+    );
     expect(element.querySelector('.keys')?.textContent).toContain('to send');
   });
 

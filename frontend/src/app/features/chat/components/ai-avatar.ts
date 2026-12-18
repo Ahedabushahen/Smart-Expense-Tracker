@@ -30,9 +30,10 @@ import { Component, input } from '@angular/core';
     }
 
     .avatar.large {
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: 0.8rem;
+      width: 3.25rem;
+      height: 3.25rem;
+      border-radius: 1rem;
+      box-shadow: 0 8px 24px rgb(79 70 229 / 0.28);
     }
   `,
 })

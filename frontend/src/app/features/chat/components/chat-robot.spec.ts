@@ -32,9 +32,24 @@ describe('ChatRobot', () => {
     expect(element.querySelector('.stage')?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('stays fully up while the pointer is on it, so the peek loop cannot hide it', () => {
+    const { fixture, element } = setup();
+    const mascot = element.querySelector('.mascot')!;
+
+    mascot.dispatchEvent(new PointerEvent('pointerenter'));
+    fixture.detectChanges();
+    expect(mascot.classList.contains('up')).toBe(true);
+
+    mascot.dispatchEvent(new PointerEvent('pointerleave'));
+    fixture.detectChanges();
+    expect(mascot.classList.contains('up')).toBe(false);
+  });
+
   it('can be hidden, and stays hidden for the rest of the visit', () => {
     const { fixture, element } = setup();
 
+    element.querySelector('.mascot')!.dispatchEvent(new PointerEvent('pointerenter'));
+    fixture.detectChanges();
     element.querySelector<HTMLButtonElement>('.close')!.click();
     fixture.detectChanges();
     expect(element.querySelector('.robot-link')).toBeNull();

@@ -126,7 +126,7 @@ describe('ChatMessageList', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('.typing')?.textContent).toContain('Typing…');
+    expect(element.querySelector('.typing')?.textContent).toContain('Thinking…');
     expect(element.querySelector('.typing')?.getAttribute('role')).toBe('status');
     expect(element.querySelector('.message:last-child app-ai-avatar')).not.toBeNull();
 

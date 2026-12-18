@@ -3,8 +3,8 @@
 }
 
 /*
- * The robot lives in the bottom-right corner. Only the robot itself can be clicked,
- * so the empty corner never blocks the buttons underneath it.
+ * The robot lives in the bottom-right corner. The stage is a fixed hit box so the
+ * peek animation cannot slide the drawing out from under the pointer.
  */
 .mascot {
   position: fixed;
@@ -19,6 +19,7 @@
   display: block;
   pointer-events: none;
   text-decoration: none;
+  color: inherit;
 }
 
 .robot-link:hover {
@@ -31,15 +32,19 @@
   height: 8.67rem;
   margin-left: auto;
   overflow: hidden;
+  /* The whole corner box stays clickable and hoverable, even while the SVG peeks. */
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .robot {
   display: block;
   width: 100%;
   height: 100%;
-  pointer-events: auto;
-  cursor: pointer;
-  animation: peek 18s ease-in-out infinite;
+  /* Hits go to .stage; the drawing only moves visually. */
+  pointer-events: none;
+  transition: transform 0.28s ease-out;
+  animation: peek 16s ease-in-out infinite;
 }
 
 .bubble {
@@ -54,12 +59,16 @@
   line-height: 1.35;
   color: var(--text);
   pointer-events: auto;
+  cursor: pointer;
   background: var(--surface);
   border: 1px solid #c7d2fe;
   border-radius: 1rem 1rem 0.25rem 1rem;
   box-shadow: var(--shadow);
   transform-origin: bottom right;
-  animation: bubble 18s ease-in-out infinite;
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.2s ease-out;
+  animation: bubble 16s ease-in-out infinite;
 }
 
 .bulb {
@@ -80,8 +89,8 @@
 }
 
 /*
- * The small "x" sits at the top-left of the robot's box. It cannot be clicked, or even seen,
- * unless the robot is up and the pointer is on it, so it never blocks the page underneath.
+ * The small "x" sits at the top-left of the stage. It only receives clicks while the
+ * robot is held up, so it never blocks the page when the robot is peeking or hidden.
  */
 .close {
   position: absolute;
@@ -90,8 +99,8 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 1.375rem;
-  height: 1.375rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   color: var(--muted);
   cursor: pointer;
@@ -104,7 +113,7 @@
   transition: opacity 0.15s;
 }
 
-.mascot:hover .close,
+.mascot.up .close,
 .close:focus-visible {
   pointer-events: auto;
   opacity: 1;
@@ -114,89 +123,74 @@
   color: var(--text);
 }
 
-/* A person pointing at, or tabbing to, the robot gets it standing up and talking. */
-.robot-link:hover .robot,
+/*
+ * While the pointer is on the mascot, freeze the loop and keep the robot fully up.
+ * Leaving returns to peek (the loop starts at a peek pose, not fully hidden).
+ */
+.mascot.up .robot,
 .robot-link:focus-visible .robot {
-  animation: rise 0.25s ease-out forwards;
+  animation: none;
+  transform: translateY(0);
 }
 
-.robot-link:hover .bubble,
+.mascot.up .bubble,
 .robot-link:focus-visible .bubble {
-  animation: fade-in 0.2s ease-out forwards;
+  animation: none;
+  opacity: 1;
+  transform: none;
 }
 
 .robot-link:focus-visible {
   outline: none;
 }
 
-.robot-link:focus-visible .robot {
+.robot-link:focus-visible .stage {
   outline: 3px solid rgb(79 70 229 / 0.7);
   outline-offset: 2px;
   border-radius: 1rem;
 }
 
 /*
- * One 18 second loop: hidden, peeks (eyes only), pops up and says hi,
- * then sinks back to peek, and hides again.
+ * One loop: peek with the eyes, stand up and say hi, peek again, briefly duck away,
+ * then return to peek so a hover that ends mid-loop does not snap the robot off-screen.
  */
 @keyframes peek {
   0%,
-  6% {
-    transform: translateY(100%);
+  8% {
+    transform: translateY(48%);
   }
-  12%,
-  18% {
-    transform: translateY(52%);
-  }
-  24%,
-  64% {
+  16%,
+  58% {
     transform: translateY(0);
   }
-  72%,
-  90% {
-    transform: translateY(52%);
+  68%,
+  82% {
+    transform: translateY(48%);
   }
-  97%,
-  100% {
+  90%,
+  94% {
     transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(48%);
   }
 }
 
 @keyframes bubble {
   0%,
-  23% {
+  14% {
     opacity: 0;
     transform: translateY(0.4rem) scale(0.85);
   }
-  28%,
-  64% {
+  18%,
+  56% {
     opacity: 1;
     transform: none;
   }
-  70%,
+  64%,
   100% {
     opacity: 0;
     transform: translateY(0.4rem) scale(0.85);
-  }
-}
-
-@keyframes rise {
-  from {
-    transform: translateY(52%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.4rem) scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -246,12 +240,17 @@
   .bubble,
   .bulb,
   .eyes,
-  .wave,
-  .robot-link:hover .robot,
-  .robot-link:focus-visible .robot,
-  .robot-link:hover .bubble,
-  .robot-link:focus-visible .bubble {
+  .wave {
     animation: none;
+  }
+
+  .robot {
+    transform: translateY(0);
+  }
+
+  .bubble {
+    opacity: 1;
+    transform: none;
   }
 }
 

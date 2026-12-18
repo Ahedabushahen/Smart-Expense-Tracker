@@ -16,9 +16,20 @@ const hiddenKey = 'chat-robot-hidden';
 })
 export class ChatRobot {
   protected readonly hidden = signal(readHidden());
+  /** True while the pointer is over the robot, so it stays fully up and does not vanish. */
+  protected readonly up = signal(false);
+
+  protected stayUp(): void {
+    this.up.set(true);
+  }
+
+  protected resumePeek(): void {
+    this.up.set(false);
+  }
 
   protected hide(): void {
     this.hidden.set(true);
+    this.up.set(false);
     try {
       sessionStorage.setItem(hiddenKey, '1');
     } catch {

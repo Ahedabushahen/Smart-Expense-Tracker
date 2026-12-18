@@ -5,7 +5,6 @@ import { DownloadRegistry } from '../../exports/services/download-registry';
 import { DocumentsPanel } from '../../rag/components/documents-panel';
 import { DocumentLibrary, DocumentSource, UploadError } from '../../rag/services/document-library';
 import { maxMessageChars } from '../chat-limits';
-import { AiAvatar } from '../components/ai-avatar';
 import { ChatComposer } from '../components/chat-composer';
 import { ChatEmptyState } from '../components/chat-empty-state';
 import { ChatMessageList } from '../components/chat-message-list';
@@ -24,7 +23,7 @@ const uploadFailedText = 'Sorry, that file could not be added. Please try again.
  */
 @Component({
   selector: 'app-chat-page',
-  imports: [AiAvatar, Brand, ChatComposer, ChatEmptyState, ChatMessageList, DocumentsPanel, RouterLink],
+  imports: [Brand, ChatComposer, ChatEmptyState, ChatMessageList, DocumentsPanel, RouterLink],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
@@ -36,6 +35,8 @@ export class ChatPage implements OnDestroy {
   private readonly library = inject(DocumentLibrary);
   private readonly injector = inject(Injector);
   private readonly leaving = new AbortController();
+  /** Stops the answer that is still being made when the person presses Stop. */
+  private inflight: AbortController | null = null;
 
   private readonly conversation = viewChild<ElementRef<HTMLElement>>('conversation');
   private readonly composer = viewChild(ChatComposer);
@@ -53,6 +54,8 @@ export class ChatPage implements OnDestroy {
   protected readonly attachment = signal<AttachmentStatus | null>(null);
   /** True while a file is being dragged over the page. */
   protected readonly dragging = signal(false);
+  /** Documents stay in a side drawer so the conversation can stay centered. */
+  protected readonly documentsOpen = signal(false);
 
   constructor() {
     void this.refreshSources();
@@ -96,12 +99,17 @@ export class ChatPage implements OnDestroy {
     this.draft.set('');
     this.waiting.set(true);
 
+    const inflight = new AbortController();
+    this.inflight = inflight;
+    const onLeave = () => inflight.abort();
+    this.leaving.signal.addEventListener('abort', onLeave);
+
     let answer: ChatMessage;
     try {
-      answer = await this.repository.reply(this.messages(), { signal: this.leaving.signal });
+      answer = await this.repository.reply(this.messages(), { signal: inflight.signal });
     } catch {
-      // The person left the page while waiting: there is nobody to show the answer to.
-      if (this.leaving.signal.aborted) {
+      // Stopped on purpose, or the person left the page: do not show an error.
+      if (inflight.signal.aborted) {
         return;
       }
 
@@ -111,15 +119,33 @@ export class ChatPage implements OnDestroy {
         text: errorText,
         sentAt: new Date().toISOString(),
       };
+    } finally {
+      this.leaving.signal.removeEventListener('abort', onLeave);
+      if (this.inflight === inflight) {
+        this.inflight = null;
+      }
+      // Leaving the page: skip updating the screen that is already gone.
+      if (!this.leaving.signal.aborted) {
+        this.waiting.set(false);
+      }
     }
 
-    this.messages.update((list) => [...list, answer]);
-    this.waiting.set(false);
+    if (inflight.signal.aborted || this.leaving.signal.aborted) {
+      return;
+    }
+
+    this.messages.update((list) => [...list, answer!]);
+  }
+
+  /** Stops the answer that is still being made, so the person can send something new. */
+  protected stopReply(): void {
+    this.inflight?.abort();
   }
 
   /** Stops any answer still being made and releases the download links made in this chat. */
   ngOnDestroy(): void {
     this.leaving.abort();
+    this.inflight?.abort();
     this.downloads.releaseAll();
   }
 
@@ -160,6 +186,14 @@ export class ChatPage implements OnDestroy {
 
   protected openFilePicker(): void {
     this.composer()?.openFilePicker();
+  }
+
+  protected toggleDocuments(): void {
+    this.documentsOpen.update((open) => !open);
+  }
+
+  protected closeDocuments(): void {
+    this.documentsOpen.set(false);
   }
 
   // Dropping a file anywhere on the chat area adds it, the same as the attach button.
