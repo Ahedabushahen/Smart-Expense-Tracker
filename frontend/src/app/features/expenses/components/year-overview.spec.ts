@@ -9,7 +9,7 @@ function expense(
   category: string,
   currency = 'ILS',
 ): Expense {
-  return { id, spentOn, amountMinor, category, currency, note: `note ${id}` };
+  return { id, spentOn, amountMinor, category, currency, place: '', note: `note ${id}` };
 }
 
 const thisYear = [
@@ -192,8 +192,8 @@ describe('YearOverview report', () => {
     expect(click).toHaveBeenCalled();
     expect(revoke).toHaveBeenCalledWith('blob:report');
     const content = await blob!.text();
-    expect(content).toContain('Date,Category,Note,Amount,Currency');
-    expect(content).toContain('2026-03-05,Housing,note c,40.00,ILS');
+    expect(content).toContain('Date,Category,Place,Note,Amount,Currency');
+    expect(content).toContain('2026-03-05,Housing,,note c,40.00,ILS');
     expect(content).not.toContain('2025-');
 
     click.mockRestore();

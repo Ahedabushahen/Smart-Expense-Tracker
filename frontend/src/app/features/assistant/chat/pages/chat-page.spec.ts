@@ -28,6 +28,22 @@ function libraryStub(initial: DocumentSource[] = []) {
 
 describe('ChatPage', () => {
   function setup(repository: ChatRepository = new FakeChatRepository(), library = libraryStub()) {
+    // Instant writing in tests: no gradual typing delay.
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: query.includes('prefers-reduced-motion'),
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }),
+    });
+
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),

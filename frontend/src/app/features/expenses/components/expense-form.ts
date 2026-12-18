@@ -35,6 +35,7 @@ export class ExpenseForm {
   protected readonly amount = signal('');
   protected readonly currency = signal<'ILS' | 'USD'>('ILS');
   protected readonly category = signal('');
+  protected readonly place = signal('');
   protected readonly note = signal('');
   protected readonly spentOn = signal('');
   protected readonly errors = signal<string[]>([]);
@@ -72,6 +73,7 @@ export class ExpenseForm {
     this.amount.set((expense.amountMinor / 100).toFixed(2));
     this.currency.set(expense.currency === 'USD' ? 'USD' : 'ILS');
     this.category.set(expense.category);
+    this.place.set(expense.place);
     this.note.set(expense.note);
     this.spentOn.set(expense.spentOn);
     this.errors.set([]);
@@ -85,6 +87,7 @@ export class ExpenseForm {
     this.amount.set('');
     this.currency.set('ILS');
     this.category.set('');
+    this.place.set('');
     this.note.set('');
     this.spentOn.set(this.defaultSpentOn());
     this.errors.set([]);
@@ -108,7 +111,8 @@ export class ExpenseForm {
     this.suggesting.set(true);
 
     try {
-      this.suggestion.set(await this.suggestions.suggest(this.note()));
+      const hint = [this.place(), this.note()].map((part) => part.trim()).filter(Boolean).join(' ');
+      this.suggestion.set(await this.suggestions.suggest(hint));
     } catch (error) {
       this.suggestionError.set(
         error instanceof Error ? error.message : 'The suggestion could not be loaded.',
@@ -147,6 +151,10 @@ export class ExpenseForm {
       missing.push('category');
     }
 
+    if (result.place !== '') {
+      this.place.set(result.place);
+    }
+
     if (result.note !== '') {
       this.note.set(result.note);
     }
@@ -177,6 +185,7 @@ export class ExpenseForm {
       amountMinor: toMinorUnits(this.amount()),
       currency: this.currency(),
       category: this.category(),
+      place: this.place(),
       note: this.note(),
       spentOn: this.spentOn(),
     };

@@ -18,7 +18,16 @@
         [attr.data-expense-id]="expense.id"
       >
         <div class="top">
-          <span class="note" [class.none]="!expense.note" dir="auto">{{ expense.note || 'No note' }}</span>
+          <div class="labels">
+            @if (expense.place) {
+              <span class="place" dir="auto">{{ expense.place }}</span>
+            }
+            @if (expense.note) {
+              <span class="note" dir="auto">{{ expense.note }}</span>
+            } @else if (!expense.place) {
+              <span class="note none">No note</span>
+            }
+          </div>
           <strong class="amount"><span class="currency">{{ expense.currency }}</span> {{ formatCurrency(expense.amountMinor, expense.currency) }}</strong>
         </div>
 

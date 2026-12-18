@@ -1,8 +1,15 @@
 import { Expense } from '../models/expense';
 import { ExpenseService } from './expense-service';
 
-function expense(id: string, category: string, amountMinor: number, spentOn: string, currency = 'ILS'): Expense {
-  return { id, category, amountMinor, currency, spentOn, note: '' };
+function expense(
+  id: string,
+  category: string,
+  amountMinor: number,
+  spentOn: string,
+  currency = 'ILS',
+  place = '',
+): Expense {
+  return { id, category, amountMinor, currency, spentOn, place, note: '' };
 }
 
 function serviceWith(expenses: Expense[]): ExpenseService {
@@ -135,5 +142,41 @@ describe('ExpenseService.findById', () => {
 
     expect((await service.findById('abc'))?.category).toBe('Food');
     expect(await service.findById('missing')).toBeNull();
+  });
+});
+
+describe('ExpenseService place queries', () => {
+  const service = serviceWith([
+    expense('1', 'Car & Transportation', 14900, '2026-12-16', 'ILS', 'דלק מנטה קמערנארת דרכים בעם'),
+    expense('2', 'Car & Transportation', 10000, '2026-12-03', 'ILS', 'דלק מנטה קמערנארת דרכים בעם'),
+    expense('3', 'Car & Transportation', 5000, '2026-11-24', 'ILS', 'דלק מנטה קמערנארת דרכים בעם'),
+    expense('4', 'Groceries', 8000, '2026-12-10', 'ILS', 'שופרסל'),
+  ]);
+
+  it('lists distinct places', async () => {
+    expect(await service.placesUsed()).toEqual(['דלק מנטה קמערנארת דרכים בעם', 'שופרסל']);
+  });
+
+  it('finds every purchase at a place in the month, even from a short name', async () => {
+    const rows = await service.expensesForPlace(2026, 12, 'מנטה');
+
+    expect(rows.map((row) => row.id)).toEqual(['2', '1']);
+    expect(await service.totalsForPlace(2026, 12, 'דלק מנטה')).toEqual([{ currency: 'ILS', amountMinor: 24900 }]);
+  });
+
+  it('does not mix in another month or another shop', async () => {
+    expect(await service.expensesForPlace(2026, 12, 'דלק מנטה')).toHaveLength(2);
+    expect(await service.totalsForPlace(2026, 11, 'דלק מנטה')).toEqual([{ currency: 'ILS', amountMinor: 5000 }]);
+    expect(await service.expensesForPlace(2026, 12, 'שופרסל')).toHaveLength(1);
+  });
+
+  it('also matches an older expense that only has the shop name in the note', async () => {
+    const mixed = serviceWith([
+      expense('a', 'Fuel', 10000, '2026-12-01', 'ILS', ''),
+      { id: 'b', category: 'Fuel', amountMinor: 20000, currency: 'ILS', spentOn: '2026-12-08', place: '', note: 'דלק מנטה קמערנארת דרכים בעם' },
+    ]);
+
+    expect((await mixed.expensesForPlace(2026, 12, 'מנטה')).map((row) => row.id)).toEqual(['b']);
+    expect(await mixed.totalsForPlace(2026, 12, 'מנטה')).toEqual([{ currency: 'ILS', amountMinor: 20000 }]);
   });
 });

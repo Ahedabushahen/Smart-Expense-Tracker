@@ -57,11 +57,13 @@ export class IndexingService {
     const planned: Planned[] = [];
     const replaceReceipt = receiptText !== undefined && receiptText.trim() !== '';
 
+    const place = expense.place.trim();
     const note = expense.note.trim();
+    const searchable = [place, note].filter(Boolean).join('\n');
     const hasReceiptText = replaceReceipt;
     // A very short note says too little, unless there is a receipt text to go with it.
-    if (note.length >= minNoteChars || (note !== '' && hasReceiptText)) {
-      for (const text of splitText(note)) {
+    if (searchable.length >= minNoteChars || (searchable !== '' && hasReceiptText)) {
+      for (const text of splitText(searchable)) {
         planned.push({ text, sourceType: 'note', sourceLabel: labelFor('Note', expense) });
       }
     }

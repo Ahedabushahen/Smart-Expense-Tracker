@@ -53,6 +53,17 @@
   </div>
 
   <label class="field">
+    Place
+    <input
+      name="place"
+      type="text"
+      placeholder="Where did you buy?"
+      [value]="place()"
+      (input)="place.set(inputValue($event))"
+    />
+  </label>
+
+  <label class="field">
     Note
     <input
       name="note"

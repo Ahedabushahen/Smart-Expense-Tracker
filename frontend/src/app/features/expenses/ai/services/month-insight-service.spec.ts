@@ -5,6 +5,7 @@ function expense(partial: Partial<Expense> & Pick<Expense, 'amountMinor' | 'cate
   return {
     id: crypto.randomUUID(),
     currency: 'ILS',
+    place: '',
     note: '',
     spentOn: '2026-03-10',
     ...partial,

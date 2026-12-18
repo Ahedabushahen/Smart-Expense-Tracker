@@ -56,7 +56,7 @@
         <app-chat-composer
           [draft]="draft()"
           [maxLength]="maxMessageChars"
-          [busy]="waiting()"
+          [busy]="busy()"
           [uploading]="uploading()"
           [attachment]="attachment()"
           (draftChange)="setDraft($event)"

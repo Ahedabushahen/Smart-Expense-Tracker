@@ -3,8 +3,16 @@ import { ExpenseService } from '../../../expenses/services/expense-service';
 import { ChatToolRegistry } from './chat-tool';
 import { createSpendingTools } from './spending-tools';
 
-function expense(id: string, category: string, amountMinor: number, spentOn: string, currency = 'ILS', note = ''): Expense {
-  return { id, category, amountMinor, currency, spentOn, note };
+function expense(
+  id: string,
+  category: string,
+  amountMinor: number,
+  spentOn: string,
+  currency = 'ILS',
+  note = '',
+  place = '',
+): Expense {
+  return { id, category, amountMinor, currency, spentOn, place, note };
 }
 
 function setup(expenses: Expense[]) {
@@ -19,11 +27,12 @@ function setup(expenses: Expense[]) {
 }
 
 const data = [
-  expense('1', 'Car & Transportation', 20050, '2026-03-05', 'ILS', 'gas station'),
+  expense('1', 'Car & Transportation', 20050, '2026-03-05', 'ILS', '', 'דלק מנטה קמערנארת דרכים בעם'),
   expense('2', 'Car & Transportation', 1000, '2026-03-06', 'USD'),
   expense('3', 'Groceries', 4000, '2026-03-07'),
   expense('4', 'Groceries', 3000, '2026-02-07', 'ILS', 'private note about rent'),
   expense('5', 'Groceries', 500, '2025-12-07'),
+  expense('6', 'Car & Transportation', 14900, '2026-03-16', 'ILS', '', 'דלק מנטה קמערנארת דרכים בעם'),
 ];
 
 describe('list_categories', () => {
@@ -31,6 +40,68 @@ describe('list_categories', () => {
     expect(await setup(data).run('list_categories', {})).toEqual({
       ok: true,
       result: { categories: ['Car & Transportation', 'Groceries'] },
+    });
+  });
+});
+
+describe('list_places', () => {
+  it('lists the distinct places the person has used', async () => {
+    expect(await setup(data).run('list_places', {})).toEqual({
+      ok: true,
+      result: { places: ['דלק מנטה קמערנארת דרכים בעם'] },
+    });
+  });
+});
+
+describe('get_place_total', () => {
+  it('totals every matching purchase at a place in the month, including a partial name', async () => {
+    expect(await setup(data).run('get_place_total', { place: 'דלק מנטה', year: 2026, month: 3 })).toEqual({
+      ok: true,
+      result: {
+        place: 'דלק מנטה',
+        matchedPlaces: ['דלק מנטה קמערנארת דרכים בעם'],
+        year: 2026,
+        month: 3,
+        count: 2,
+        totals: [{ currency: 'ILS', amount: '349.50' }],
+        expenses: [
+          {
+            spentOn: '2026-03-05',
+            place: 'דלק מנטה קמערנארת דרכים בעם',
+            category: 'Car & Transportation',
+            currency: 'ILS',
+            amount: '200.50',
+          },
+          {
+            spentOn: '2026-03-16',
+            place: 'דלק מנטה קמערנארת דרכים בעם',
+            category: 'Car & Transportation',
+            currency: 'ILS',
+            amount: '149.00',
+          },
+        ],
+      },
+    });
+  });
+
+  it('returns an empty list when nothing matches that place', async () => {
+    expect(await setup(data).run('get_place_total', { place: 'SuperPharm', year: 2026, month: 3 })).toEqual({
+      ok: true,
+      result: {
+        place: 'SuperPharm',
+        matchedPlaces: [],
+        year: 2026,
+        month: 3,
+        count: 0,
+        totals: [],
+        expenses: [],
+      },
+    });
+  });
+
+  it('rejects an empty place', async () => {
+    expect(await setup(data).run('get_place_total', { place: '  ', year: 2026, month: 3 })).toMatchObject({
+      ok: false,
     });
   });
 });
@@ -44,7 +115,7 @@ describe('get_category_total', () => {
         year: 2026,
         month: 3,
         totals: [
-          { currency: 'ILS', amount: '200.50' },
+          { currency: 'ILS', amount: '349.50' },
           { currency: 'USD', amount: '10.00' },
         ],
       },
@@ -90,7 +161,7 @@ describe('get_month_summary', () => {
         year: 2026,
         month: 3,
         rows: [
-          { category: 'Car & Transportation', currency: 'ILS', amount: '200.50', count: 1 },
+          { category: 'Car & Transportation', currency: 'ILS', amount: '349.50', count: 2 },
           { category: 'Groceries', currency: 'ILS', amount: '40.00', count: 1 },
           { category: 'Car & Transportation', currency: 'USD', amount: '10.00', count: 1 },
         ],

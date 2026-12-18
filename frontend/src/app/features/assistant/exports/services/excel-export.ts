@@ -9,7 +9,7 @@ export const noExpensesText = 'No expenses this month';
 
 /**
  * Builds an .xlsx file for one month, in the browser. No network and no database.
- * One row per expense: date, category, note, amount (a real number), currency (its own column).
+ * One row per expense: date, category, place, note, amount (a real number), currency (its own column).
  * At the bottom there is one total row per currency. Text is written as text, so a note that
  * starts with "=" is shown as is and never runs as a formula.
  */
@@ -17,7 +17,7 @@ export async function buildExcelExport(year: number, month: number, expenses: Ex
   const report = buildMonthReport(year, month, expenses);
   const { default: writeExcelFile } = await import('write-excel-file/universal-single-thread');
 
-  const rows: Row[] = [['Date', 'Category', 'Note', 'Amount', 'Currency'].map((name) => text(name, true))];
+  const rows: Row[] = [['Date', 'Category', 'Place', 'Note', 'Amount', 'Currency'].map((name) => text(name, true))];
 
   if (report.rows.length === 0) {
     rows.push([text(noExpensesText)]);
@@ -26,6 +26,7 @@ export async function buildExcelExport(year: number, month: number, expenses: Ex
       rows.push([
         text(expense.spentOn),
         text(expense.category),
+        text(expense.place),
         text(expense.note),
         amount(expense.amountMinor),
         text(expense.currency),
@@ -34,13 +35,13 @@ export async function buildExcelExport(year: number, month: number, expenses: Ex
 
     rows.push([]);
     for (const total of report.totals) {
-      rows.push([text('Total', true), null, null, amount(total.amountMinor, true), text(total.currency, true)]);
+      rows.push([text('Total', true), null, null, null, amount(total.amountMinor, true), text(total.currency, true)]);
     }
   }
 
   return writeExcelFile(rows, {
     sheet: 'Expenses',
-    columns: [{ width: 12 }, { width: 18 }, { width: 40 }, { width: 12 }, { width: 10 }],
+    columns: [{ width: 12 }, { width: 18 }, { width: 22 }, { width: 36 }, { width: 12 }, { width: 10 }],
   }).toBlob();
 }
 

@@ -18,7 +18,9 @@ export function guardReply(text, { system = '', secrets = [] } = {}) {
     return withheldReply;
   }
 
-  const prompt = squash(system);
+  // Budget plans tells the model what to say to the person. Matching that section would block real help
+  // (for example a save-money plan that repeats the advice disclaimer).
+  const prompt = squash(stripSpeakableSections(system));
   for (let start = 0; start + leakWindow <= reply.length; start += 1) {
     if (prompt.includes(reply.slice(start, start + leakWindow))) {
       return withheldReply;
@@ -26,6 +28,11 @@ export function guardReply(text, { system = '', secrets = [] } = {}) {
   }
 
   return text;
+}
+
+/** Drops prompt sections that are meant to shape user-facing wording, not to stay secret. */
+function stripSpeakableSections(system) {
+  return system.replace(/\nBudget plans\n[\s\S]*?(?=\nSafety\n|$)/i, '\n');
 }
 
 function squash(text) {

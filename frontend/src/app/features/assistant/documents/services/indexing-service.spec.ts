@@ -8,6 +8,7 @@ const expense: Expense = {
   amountMinor: 4550,
   currency: 'ILS',
   category: 'Groceries',
+  place: '',
   note: 'Weekly shopping at the supermarket near home',
   spentOn: '2026-03-15',
 };

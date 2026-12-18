@@ -1,6 +1,6 @@
 import { Expense } from '../models/expense';
 
-const header = ['Date', 'Category', 'Note', 'Amount', 'Currency'];
+const header = ['Date', 'Category', 'Place', 'Note', 'Amount', 'Currency'];
 
 /**
  * Turns expenses into a CSV file's text that Excel, Numbers, and Google Sheets can open.
@@ -15,6 +15,7 @@ export function expensesToCsv(expenses: Expense[]): string {
     .map((expense) => [
       expense.spentOn,
       expense.category,
+      expense.place,
       expense.note,
       (expense.amountMinor / 100).toFixed(2),
       expense.currency,

@@ -27,6 +27,16 @@ export function createSpendingTools(expenses: ExpenseService, now: () => Date = 
 
     defineTool(
       {
+        name: 'list_places',
+        description:
+          'Lists the shop or seller names (places) this person has saved on expenses. Call it first when they ask about spending at a store, station, or brand, so you can match their wording to a saved place.',
+        parameters: noArguments,
+      },
+      async () => ({ places: await expenses.placesUsed() }),
+    ),
+
+    defineTool(
+      {
         name: 'get_category_total',
         description:
           'Gets how much the person spent on one category in one month, per currency. Use it for questions like "how much did I spend on gasoline this month?". An empty category means all categories.',
@@ -55,6 +65,61 @@ export function createSpendingTools(expenses: ExpenseService, now: () => Date = 
           year,
           month,
           totals: totals.map((total) => ({ currency: total.currency, amount: toDecimalString(total.amountMinor) })),
+        };
+      },
+    ),
+
+    defineTool(
+      {
+        name: 'get_place_total',
+        description:
+          'Gets how much the person spent at one shop or seller in one month, with each matching expense listed. Use it for questions like "how much did I spend at SuperPharm this month?" or Hebrew "כמה קניתי אצל … החודש". Prefer this over search_documents for money totals by place. A short place name may match a longer saved name.',
+        parameters: {
+          type: 'object',
+          properties: {
+            place: {
+              type: 'string',
+              description: 'The shop or seller name, ideally from list_places. Partial names are allowed.',
+              maxLength: 120,
+            },
+            year: yearProperty,
+            month: monthProperty,
+          },
+          required: ['place', 'year', 'month'],
+        },
+      },
+      async (args) => {
+        const year = args['year'] as number;
+        const month = args['month'] as number;
+        const place = typeof args['place'] === 'string' ? args['place'].trim() : '';
+        if (place === '') {
+          throw new ToolArgumentError('Place is required.');
+        }
+
+        const matched = await expenses.expensesForPlace(year, month, place);
+        const totals = await expenses.totalsForPlace(year, month, place);
+        const places = [
+          ...new Set(
+            matched
+              .map((expense) => expense.place.trim() || expense.note.trim())
+              .filter(Boolean),
+          ),
+        ];
+
+        return {
+          place,
+          matchedPlaces: places,
+          year,
+          month,
+          count: matched.length,
+          totals: totals.map((total) => ({ currency: total.currency, amount: toDecimalString(total.amountMinor) })),
+          expenses: matched.map((expense) => ({
+            spentOn: expense.spentOn,
+            place: expense.place.trim() || expense.note.trim(),
+            category: expense.category,
+            currency: expense.currency,
+            amount: toDecimalString(expense.amountMinor),
+          })),
         };
       },
     ),

@@ -9,6 +9,7 @@ describe('ExpenseList', () => {
       amountMinor: 1250,
       currency: 'ILS',
       category: 'Food',
+      place: '',
       note: '',
       spentOn: '2026-03-05',
     },
@@ -17,6 +18,7 @@ describe('ExpenseList', () => {
       amountMinor: 800,
       currency: 'ILS',
       category: 'Transport',
+      place: '',
       note: '',
       spentOn: '2026-03-12',
     },
@@ -25,6 +27,7 @@ describe('ExpenseList', () => {
       amountMinor: 500,
       currency: 'USD',
       category: 'Food',
+      place: '',
       note: '',
       spentOn: '2026-03-20',
     },
@@ -62,11 +65,11 @@ describe('ExpenseList', () => {
   });
   it('shows the place, category, date and amount of each expense, without a letter badge', () => {
     const compiled = setup([
-      { id: 'a', amountMinor: 15700, currency: 'ILS', category: 'Groceries', note: 'Shufersal', spentOn: '2026-03-05' },
+      { id: 'a', amountMinor: 15700, currency: 'ILS', category: 'Groceries', place: 'Shufersal', note: '', spentOn: '2026-03-05' },
     ]);
     const row = compiled.querySelector('li')!;
 
-    expect(row.querySelector('.note')?.textContent).toContain('Shufersal');
+    expect(row.querySelector('.place')?.textContent).toContain('Shufersal');
     expect(row.querySelector('.chip')?.textContent).toContain('Groceries');
     expect(row.querySelector('.date')?.textContent).toContain('2026-03-05');
     expect(row.querySelector('.amount')?.textContent).toContain('157.00');

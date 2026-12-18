@@ -9,6 +9,7 @@ function expense(overrides: Partial<Expense>): Expense {
     amountMinor: 1000,
     currency: 'ILS',
     category: 'Food',
+    place: '',
     note: '',
     spentOn: '2026-03-10',
     ...overrides,
@@ -30,22 +31,22 @@ describe('buildExcelExport', () => {
 
     expect(blob.type).toBe(excelMimeType);
     expect(await readRows(blob)).toEqual([
-      ['Date', 'Category', 'Note', 'Amount', 'Currency'],
-      ['2026-03-02', 'Food', 'Lunch', 10, 'ILS'],
-      ['2026-03-05', 'Food', null, 5, 'USD'],
-      ['2026-03-12', 'Fuel', 'Sonol', 20.5, 'ILS'],
-      [null, null, null, null, null],
-      ['Total', null, null, 30.5, 'ILS'],
-      ['Total', null, null, 5, 'USD'],
+      ['Date', 'Category', 'Place', 'Note', 'Amount', 'Currency'],
+      ['2026-03-02', 'Food', null, 'Lunch', 10, 'ILS'],
+      ['2026-03-05', 'Food', null, null, 5, 'USD'],
+      ['2026-03-12', 'Fuel', null, 'Sonol', 20.5, 'ILS'],
+      [null, null, null, null, null, null],
+      ['Total', null, null, null, 30.5, 'ILS'],
+      ['Total', null, null, null, 5, 'USD'],
     ]);
   });
 
   it('keeps amounts as decimal numbers and currency in its own column', async () => {
     const rows = await readRows(await buildExcelExport(2026, 3, [expense({ amountMinor: 1999 })]));
 
-    expect(rows[1][3]).toBe(19.99);
-    expect(typeof rows[1][3]).toBe('number');
-    expect(rows[1][4]).toBe('ILS');
+    expect(rows[1][4]).toBe(19.99);
+    expect(typeof rows[1][4]).toBe('number');
+    expect(rows[1][5]).toBe('ILS');
   });
 
   it('never adds two currencies into one total', async () => {
@@ -57,8 +58,8 @@ describe('buildExcelExport', () => {
     );
 
     expect(rows.filter((row) => row[0] === 'Total')).toEqual([
-      ['Total', null, null, 10, 'EUR'],
-      ['Total', null, null, 10, 'ILS'],
+      ['Total', null, null, null, 10, 'EUR'],
+      ['Total', null, null, null, 10, 'ILS'],
     ]);
   });
 
@@ -66,8 +67,8 @@ describe('buildExcelExport', () => {
     const rows = await readRows(await buildExcelExport(2026, 3, []));
 
     expect(rows).toEqual([
-      ['Date', 'Category', 'Note', 'Amount', 'Currency'],
-      [noExpensesText, null, null, null, null],
+      ['Date', 'Category', 'Place', 'Note', 'Amount', 'Currency'],
+      [noExpensesText, null, null, null, null, null],
     ]);
   });
 
@@ -76,12 +77,12 @@ describe('buildExcelExport', () => {
       await buildExcelExport(2026, 3, [expense({ note: '=HYPERLINK("http://evil.example","click")' })]),
     );
 
-    expect(rows[1][2]).toBe('=HYPERLINK("http://evil.example","click")');
+    expect(rows[1][3]).toBe('=HYPERLINK("http://evil.example","click")');
   });
 
   it('keeps Hebrew text', async () => {
     const rows = await readRows(await buildExcelExport(2026, 3, [expense({ note: 'סופר', category: 'אוכל' })]));
 
-    expect(rows[1].slice(1, 3)).toEqual(['אוכל', 'סופר']);
+    expect(rows[1].slice(1, 4)).toEqual(['אוכל', null, 'סופר']);
   });
 });

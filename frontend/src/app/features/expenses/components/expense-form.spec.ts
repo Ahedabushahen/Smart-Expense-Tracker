@@ -241,7 +241,8 @@ describe('ExpenseForm', () => {
     expect(compiled.textContent).toContain('cafe.pdf');
     expect(fieldValue(compiled, 'amount')).toBe('30.50');
     expect(fieldValue(compiled, 'category')).toBe('Food & Dining');
-    expect(fieldValue(compiled, 'note')).toBe('Cafe Aroma coffee');
+    expect(fieldValue(compiled, 'place')).toBe('Cafe Aroma coffee');
+    expect(fieldValue(compiled, 'note')).toBe('');
     expect(fieldValue(compiled, 'spentOn')).toBe('2026-03-15');
     expect(compiled.textContent).toContain('Check the values below');
     expect(emitted).toEqual([]);
@@ -362,6 +363,7 @@ describe('ExpenseForm', () => {
       amountMinor: 4575,
       currency: 'USD',
       category: 'Travel',
+      place: '',
       note: 'Taxi to the airport',
       spentOn: '2026-05-20',
     };
@@ -414,6 +416,7 @@ describe('ExpenseForm', () => {
           amountMinor: 6000,
           currency: 'USD',
           category: 'Car & Transportation',
+          place: '',
           note: 'Taxi to the airport',
           spentOn: '2026-05-20',
         },

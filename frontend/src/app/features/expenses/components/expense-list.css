@@ -43,17 +43,39 @@ li.highlighted {
   gap: 1rem;
 }
 
-.note {
+.labels {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
   min-width: 0;
+}
+
+.place {
   overflow: hidden;
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 650;
+  color: var(--text);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 500;
   color: var(--text);
   /* Hebrew and English names both start at the same edge, next to the category below. */
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.place + .note {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .amount {

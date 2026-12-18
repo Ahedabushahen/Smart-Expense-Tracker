@@ -11,6 +11,7 @@ function expense(overrides: Partial<Expense>): Expense {
     amountMinor: 1000,
     currency: 'USD',
     category: 'Food',
+    place: '',
     note: '',
     spentOn: '2026-03-10',
     ...overrides,

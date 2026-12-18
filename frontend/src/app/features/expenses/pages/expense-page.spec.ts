@@ -24,8 +24,8 @@ const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2,
 
 function seed(): Expense[] {
   return [
-    { id: 'a', amountMinor: 1000, currency: 'ILS', category: 'Groceries', note: 'Milk and bread', spentOn: `${thisMonth}-05` },
-    { id: 'b', amountMinor: 2500, currency: 'ILS', category: 'Travel', note: 'Train ticket', spentOn: `${thisMonth}-06` },
+    { id: 'a', amountMinor: 1000, currency: 'ILS', category: 'Groceries', place: '', note: 'Milk and bread', spentOn: `${thisMonth}-05` },
+    { id: 'b', amountMinor: 2500, currency: 'ILS', category: 'Travel', place: '', note: 'Train ticket', spentOn: `${thisMonth}-06` },
   ];
 }
 

@@ -81,6 +81,7 @@ function needsUnicodeFont(report: MonthReport): boolean {
   const texts = [
     ...report.rows.flatMap((expense) => [
       expense.category,
+      expense.place,
       expense.note,
       expense.currency,
       formatCurrency(expense.amountMinor, expense.currency),
@@ -126,7 +127,7 @@ class ReportWriter {
 
     for (const expense of report.rows) {
       this.setFont('normal', 9);
-      const noteLines = this.wrap(expense.note, columns.note.width);
+      const noteLines = this.wrap(placeAndNote(expense), columns.note.width);
       const categoryLines = this.wrap(expense.category, columns.category.width);
       const height = Math.max(noteLines.length, categoryLines.length, 1) * lineHeight + 4;
 
@@ -204,7 +205,7 @@ class ReportWriter {
     const top = this.y + 9;
     this.put('Date', columns.date.x, top);
     this.put('Category', columns.category.x, top);
-    this.put('Note', columns.note.x, top);
+    this.put('Place / note', columns.note.x, top);
     this.put('Amount', columns.amountRight, top, { align: 'right' });
     this.put('Currency', columns.currency.x, top);
     this.doc.line(page.margin, this.y + 14, page.width - page.margin, this.y + 14);
@@ -243,6 +244,11 @@ class ReportWriter {
     this.doc.setFont(this.fontName, style);
     this.doc.setFontSize(size);
   }
+}
+
+/** Place and note on one line for the PDF table. */
+function placeAndNote(expense: Expense): string {
+  return [expense.place, expense.note].map((part) => part.trim()).filter(Boolean).join(' — ');
 }
 
 /** Removes control characters and line breaks, which a single PDF text line cannot hold. */

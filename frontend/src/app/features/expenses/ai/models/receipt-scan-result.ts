@@ -5,7 +5,9 @@ export interface ReceiptScanResult {
   currency: string;
   /** A suggested category, or an empty string when unknown. */
   category: string;
-  /** A short note taken from the first line of the receipt. Empty is allowed. */
+  /** Shop or seller name read from the receipt. Empty is allowed. */
+  place: string;
+  /** A short note. Empty is allowed; the place name is stored separately. */
   note: string;
   /** The day as YYYY-MM-DD, or an empty string when unknown. */
   spentOn: string;

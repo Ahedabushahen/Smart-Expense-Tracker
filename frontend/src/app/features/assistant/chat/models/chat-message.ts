@@ -18,4 +18,6 @@ export interface ChatMessage {
   sources?: string[];
   /** For a source that belongs to an expense: its label and the id of that expense. */
   sourceExpenseIds?: Record<string, string>;
+  /** True while the answer is still being written onto the screen. */
+  streaming?: boolean;
 }

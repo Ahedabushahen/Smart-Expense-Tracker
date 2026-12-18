@@ -1,4 +1,4 @@
-<ul class="messages" aria-live="polite" aria-label="Conversation">
+<ul class="messages" aria-label="Conversation">
   @for (message of messages(); track message.id) {
     <li class="message" [class.from-user]="message.role === 'user'" [class.from-assistant]="message.role === 'assistant'">
       @if (message.role === 'assistant') {
@@ -12,15 +12,15 @@
         </div>
 
         <!-- dir="auto": a Hebrew message reads right-to-left, an English one left-to-right. -->
-        <div class="bubble" dir="auto">
-          @if (message.role === 'assistant') {
+        <div class="bubble" dir="auto" [class.streaming]="message.streaming">
+          @if (message.role === 'assistant' && !message.streaming) {
             <app-formatted-text [text]="message.text" />
           } @else {
             <ng-container>{{ message.text }}</ng-container>
           }
         </div>
 
-        @if (canDownload(message.attachment)) {
+        @if (!message.streaming && canDownload(message.attachment)) {
           <button type="button" class="btn btn-secondary btn-sm download" (click)="download(message.attachment!)">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
@@ -29,7 +29,7 @@
           </button>
         }
 
-        @if (message.sources?.length) {
+        @if (!message.streaming && message.sources?.length) {
           <small class="sources">
             Sources:
             @for (label of message.sources!; track label; let last = $last) {

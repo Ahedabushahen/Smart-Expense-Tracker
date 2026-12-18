@@ -17,7 +17,8 @@ describe('PhotoReceiptService', () => {
     expect(result.source).toBe('photo-ocr');
     expect(result.amountMinor).toBe(3050);
     expect(result.spentOn).toBe('2026-03-15');
-    expect(result.note).toBe('Cafe Aroma');
+    expect(result.place).toBe('Cafe Aroma');
+    expect(result.note).toBe('');
   });
 
   it('explains a photo with no readable text', async () => {

@@ -22,7 +22,8 @@ describe('ReceiptScanService', () => {
     expect(result.amountMinor).toBe(3050);
     expect(result.currency).toBe('ILS');
     expect(result.spentOn).toBe('2026-03-15');
-    expect(result.note).toBe('Cafe Aroma Coffee');
+    expect(result.place).toBe('Cafe Aroma Coffee');
+    expect(result.note).toBe('');
     expect(result.category).toBe('Food & Dining');
     expect(result.rawText).toBe(richReceipt);
     expect(result.source).toBe('fake-ocr');
@@ -101,7 +102,8 @@ describe('ReceiptScanService', () => {
       expect(result.amountMinor).toBe(3050);
       expect(result.currency).toBe('ILS');
       expect(result.spentOn).toBe('2026-03-15');
-      expect(result.note).toBe('קפה ארומה');
+      expect(result.place).toBe('קפה ארומה');
+    expect(result.note).toBe('');
       expect(result.category).toBe('Food & Dining');
     });
 
@@ -180,7 +182,8 @@ describe('ReceiptScanService', () => {
 
       expect(result.amountMinor).toBe(2500);
       expect(result.currency).toBe('ILS');
-      expect(result.note).toBe('המכללה האקדמית תל חי');
+      expect(result.place).toBe('המכללה האקדמית תל חי');
+      expect(result.note).toBe('');
       expect(result.spentOn).toBe('2026-06-08');
     });
   });

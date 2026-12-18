@@ -18,7 +18,8 @@ describe('PdfReceiptService', () => {
     expect(result.source).toBe('pdf-text');
     expect(result.amountMinor).toBe(3050);
     expect(result.spentOn).toBe('2026-03-15');
-    expect(result.note).toBe('Cafe Aroma');
+    expect(result.place).toBe('Cafe Aroma');
+    expect(result.note).toBe('');
   });
 
   it('explains a PDF that has no text and does not scan it', async () => {

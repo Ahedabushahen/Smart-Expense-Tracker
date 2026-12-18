@@ -11,6 +11,7 @@ import { ChatMessageList } from '../components/chat-message-list';
 import { AttachmentStatus, attachmentKind } from '../models/attachment-status';
 import { ChatMessage } from '../models/chat-message';
 import { CHAT_REPOSITORY } from '../repository/chat-repository';
+import { prefersReducedMotion, writeGradually } from '../reveal-text';
 import { Brand } from '../../../../shared/brand';
 
 const errorText = 'Sorry, something went wrong on my side. Please try again.';
@@ -46,6 +47,8 @@ export class ChatPage implements OnDestroy {
   protected readonly messages = signal<ChatMessage[]>([]);
   protected readonly draft = signal('');
   protected readonly waiting = signal(false);
+  /** True while the finished answer is still being typed onto the screen. */
+  protected readonly writing = signal(false);
   protected readonly sources = signal<DocumentSource[]>([]);
   protected readonly uploading = signal(false);
   protected readonly removing = signal(false);
@@ -67,17 +70,12 @@ export class ChatPage implements OnDestroy {
   constructor() {
     void this.refreshSources();
 
-    // Follow the newest message only while the person is already near the bottom.
+    // Follow new messages / thinking, but not every typed character (that made scrolling fight).
     effect(() => {
-      this.messages();
+      this.messages().length;
       this.waiting();
-      afterNextRender(() => {
-        if (this.stickToBottom) {
-          this.scrollToEnd();
-        } else {
-          this.syncJumpButton();
-        }
-      }, { injector: this.injector });
+      this.writing();
+      afterNextRender(() => this.followLatestIfPinned(), { injector: this.injector });
     });
   }
 
@@ -87,7 +85,7 @@ export class ChatPage implements OnDestroy {
 
   /** A suggestion card was pressed: it is sent exactly as if it had been typed. */
   protected ask(question: string): void {
-    if (this.waiting()) {
+    if (this.busy()) {
       return;
     }
 
@@ -95,9 +93,14 @@ export class ChatPage implements OnDestroy {
     void this.send();
   }
 
+  /** Waiting for the model, or still writing its words onto the screen. */
+  protected busy(): boolean {
+    return this.waiting() || this.writing();
+  }
+
   protected async send(): Promise<void> {
     const text = this.draft().trim();
-    if (text === '' || text.length > maxMessageChars || this.waiting()) {
+    if (text === '' || text.length > maxMessageChars || this.busy()) {
       return;
     }
 
@@ -120,21 +123,31 @@ export class ChatPage implements OnDestroy {
     const onLeave = () => inflight.abort();
     this.leaving.signal.addEventListener('abort', onLeave);
 
-    let answer: ChatMessage;
     try {
-      answer = await this.repository.reply(this.messages(), { signal: inflight.signal });
-    } catch {
-      // Stopped on purpose, or the person left the page: do not show an error.
-      if (inflight.signal.aborted) {
+      let answer: ChatMessage;
+      try {
+        answer = await this.repository.reply(this.messages(), { signal: inflight.signal });
+      } catch {
+        // Stopped on purpose, or the person left the page: do not show an error.
+        if (inflight.signal.aborted) {
+          return;
+        }
+
+        answer = {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          text: errorText,
+          sentAt: new Date().toISOString(),
+        };
+      }
+
+      if (inflight.signal.aborted || this.leaving.signal.aborted) {
         return;
       }
 
-      answer = {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        text: errorText,
-        sentAt: new Date().toISOString(),
-      };
+      // Thinking ends; Stop still works while the words are written out.
+      this.waiting.set(false);
+      await this.writeAnswer(answer, inflight.signal);
     } finally {
       this.leaving.signal.removeEventListener('abort', onLeave);
       if (this.inflight === inflight) {
@@ -143,14 +156,46 @@ export class ChatPage implements OnDestroy {
       // Leaving the page: skip updating the screen that is already gone.
       if (!this.leaving.signal.aborted) {
         this.waiting.set(false);
+        this.writing.set(false);
       }
     }
+  }
 
-    if (inflight.signal.aborted || this.leaving.signal.aborted) {
+  /**
+   * Puts the assistant's answer on screen a little at a time, like it is being written.
+   * Stop leaves whatever has already appeared.
+   */
+  private async writeAnswer(answer: ChatMessage, signal: AbortSignal): Promise<void> {
+    this.writing.set(true);
+    const draft: ChatMessage = {
+      id: answer.id,
+      role: 'assistant',
+      text: '',
+      sentAt: answer.sentAt,
+      streaming: true,
+    };
+    this.messages.update((list) => [...list, draft]);
+
+    const shown = await writeGradually(
+      answer.text,
+      (partial) => {
+        this.messages.update((list) => list.map((message) => (message.id === answer.id ? { ...message, text: partial } : message)));
+        // Gentle follow while writing — only if the person stayed at the bottom.
+        if (this.stickToBottom) {
+          this.scrollToEnd();
+        }
+      },
+      { signal, reducedMotion: prefersReducedMotion() },
+    );
+
+    if (this.leaving.signal.aborted) {
       return;
     }
 
-    this.messages.update((list) => [...list, answer!]);
+    this.messages.update((list) =>
+      list.map((message) => (message.id === answer.id ? { ...answer, text: shown || message.text, streaming: false } : message)),
+    );
+    this.writing.set(false);
   }
 
   /** Stops the answer that is still being made, so the person can send something new. */
@@ -289,10 +334,18 @@ export class ChatPage implements OnDestroy {
     this.scrollToEnd();
   }
 
+  private followLatestIfPinned(): void {
+    if (this.stickToBottom) {
+      this.scrollToEnd();
+    } else {
+      this.syncJumpButton();
+    }
+  }
+
   private scrollToEnd(): void {
     const element = this.conversation()?.nativeElement;
     // The welcome screen stays at its top; only a real conversation follows its newest message.
-    if (element && (this.messages().length > 0 || this.waiting())) {
+    if (element && (this.messages().length > 0 || this.waiting() || this.writing())) {
       element.scrollTop = element.scrollHeight;
       this.jumpToLatest.set(false);
     }
@@ -322,7 +375,7 @@ export class ChatPage implements OnDestroy {
 }
 
 /** How far from the bottom still counts as "following" the chat (px). */
-const bottomSlack = 96;
+const bottomSlack = 140;
 
 function nearBottom(element: HTMLElement): boolean {
   return element.scrollHeight - element.scrollTop - element.clientHeight <= bottomSlack;

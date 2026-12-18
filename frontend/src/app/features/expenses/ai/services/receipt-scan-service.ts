@@ -16,13 +16,14 @@ export class ReceiptScanService {
   async scan(rawText: string, source = 'fake-ocr'): Promise<ReceiptScanResult> {
     // Fields are read from a cleaned copy; the text the person sees stays exactly as it was read.
     const text = normalizeReceiptText(rawText);
-    const note = readReceiptBrand(text);
+    const place = readReceiptBrand(text);
 
     return {
       amountMinor: readAmountMinor(text),
       currency: readCurrency(text),
-      category: await this.readCategory(note),
-      note,
+      category: await this.readCategory(place),
+      place,
+      note: '',
       spentOn: readReceiptDate(text),
       rawText,
       source,

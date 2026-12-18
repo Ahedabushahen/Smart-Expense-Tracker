@@ -6,10 +6,10 @@ import { ChatToolRegistry } from './chat-tool';
 import { createExportTools, ReportExporters } from './export-tools';
 
 const march: Expense[] = [
-  { id: '1', amountMinor: 2050, currency: 'ILS', category: 'Fuel', note: '', spentOn: '2026-03-05' },
-  { id: '2', amountMinor: 1000, currency: 'ILS', category: 'Food', note: '', spentOn: '2026-03-06' },
+  { id: '1', amountMinor: 2050, currency: 'ILS', category: 'Fuel', place: '', note: '', spentOn: '2026-03-05' },
+  { id: '2', amountMinor: 1000, currency: 'ILS', category: 'Food', place: '', note: '', spentOn: '2026-03-06' },
 ];
-const february: Expense = { id: '3', amountMinor: 500, currency: 'ILS', category: 'Food', note: '', spentOn: '2026-02-06' };
+const february: Expense = { id: '3', amountMinor: 500, currency: 'ILS', category: 'Food', place: '', note: '', spentOn: '2026-02-06' };
 
 function setup(overrides: Partial<ReportExporters> = {}) {
   let counter = 0;

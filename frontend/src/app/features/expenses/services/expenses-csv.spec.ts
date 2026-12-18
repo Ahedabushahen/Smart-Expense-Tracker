@@ -7,6 +7,7 @@ function expense(overrides: Partial<Expense>): Expense {
     amountMinor: 1250,
     currency: 'ILS',
     category: 'Groceries',
+    place: '',
     note: 'Milk',
     spentOn: '2026-03-05',
     ...overrides,
@@ -20,6 +21,7 @@ describe('expensesToCsv', () => {
         id: 'b',
         spentOn: '2026-04-01',
         amountMinor: 5,
+        place: '',
         note: 'Gum',
         category: 'Shopping',
         currency: 'USD',
@@ -28,9 +30,9 @@ describe('expensesToCsv', () => {
     ]);
 
     expect(csv).toBe(
-      'Date,Category,Note,Amount,Currency\r\n' +
-        '2026-03-05,Groceries,Milk,12.50,ILS\r\n' +
-        '2026-04-01,Shopping,Gum,0.05,USD\r\n',
+      'Date,Category,Place,Note,Amount,Currency\r\n' +
+        '2026-03-05,Groceries,,Milk,12.50,ILS\r\n' +
+        '2026-04-01,Shopping,,Gum,0.05,USD\r\n',
     );
   });
 
@@ -42,7 +44,7 @@ describe('expensesToCsv', () => {
 
   it('keeps Hebrew text as it is', () => {
     expect(expensesToCsv([expense({ note: 'קפה ארומה', category: 'Food & Dining' })])).toContain(
-      '2026-03-05,Food & Dining,קפה ארומה,12.50,ILS',
+      '2026-03-05,Food & Dining,,קפה ארומה,12.50,ILS',
     );
   });
 
@@ -57,6 +59,6 @@ describe('expensesToCsv', () => {
   });
 
   it('returns only the header for no expenses', () => {
-    expect(expensesToCsv([])).toBe('Date,Category,Note,Amount,Currency\r\n');
+    expect(expensesToCsv([])).toBe('Date,Category,Place,Note,Amount,Currency\r\n');
   });
 });

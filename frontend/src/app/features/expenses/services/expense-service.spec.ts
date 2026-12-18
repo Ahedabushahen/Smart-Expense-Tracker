@@ -18,6 +18,7 @@ describe('ExpenseService.validate', () => {
     amountMinor: 1250,
     currency: 'USD',
     category: 'Food',
+    place: '',
     note: '',
     spentOn: '2026-03-15',
   };
@@ -181,9 +182,9 @@ describe('ExpenseService years', () => {
     ...emptyRepository,
     list: () =>
       Promise.resolve([
-        { id: 'a', amountMinor: 100, currency: 'ILS', category: 'Food', note: '', spentOn: '2026-03-01' },
-        { id: 'b', amountMinor: 100, currency: 'ILS', category: 'Food', note: '', spentOn: '2024-12-31' },
-        { id: 'c', amountMinor: 100, currency: 'ILS', category: 'Food', note: '', spentOn: '2026-11-30' },
+        { id: 'a', amountMinor: 100, currency: 'ILS', category: 'Food', place: '', note: '', spentOn: '2026-03-01' },
+        { id: 'b', amountMinor: 100, currency: 'ILS', category: 'Food', place: '', note: '', spentOn: '2024-12-31' },
+        { id: 'c', amountMinor: 100, currency: 'ILS', category: 'Food', place: '', note: '', spentOn: '2026-11-30' },
       ]),
   });
 

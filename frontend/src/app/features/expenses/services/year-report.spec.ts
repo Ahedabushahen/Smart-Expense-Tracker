@@ -8,7 +8,7 @@ function expense(
   category = 'Groceries',
   currency = 'ILS',
 ): Expense {
-  return { id, spentOn, amountMinor, category, currency, note: '' };
+  return { id, spentOn, amountMinor, category, currency, place: '', note: '' };
 }
 
 describe('buildYearReport', () => {

@@ -30,7 +30,7 @@ function isOwner(userId) {
 }
 
 function isValidExpense(data) {
-  return data.keys().hasOnly(['amountMinor', 'currency', 'category', 'note', 'spentOn'])
+  return data.keys().hasOnly(['amountMinor', 'currency', 'category', 'place', 'note', 'spentOn'])
     && data.amountMinor is number
     && data.amountMinor == int(data.amountMinor)
     && data.amountMinor > 0
@@ -38,6 +38,7 @@ function isValidExpense(data) {
     && data.currency.size() > 0
     && data.category is string
     && data.category.size() > 0
+    && data.place is string
     && data.note is string
     && data.spentOn is string
     && data.spentOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');

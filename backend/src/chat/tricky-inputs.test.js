@@ -61,9 +61,22 @@ describe('guardReply', () => {
     assert.equal(guardReply(text, { system, secrets: [secretKey] }), text);
   });
 
+  it('lets save-money and budget answers through, including a natural advice disclaimer', () => {
+    const text =
+      'Yes. Looking at your last months, Groceries and Eating out are your largest categories. ' +
+      'Try a weekly grocery limit and cook two more meals at home. This is general guidance and not professional financial advice.';
+    assert.equal(guardReply(text, { system, secrets: [secretKey] }), text);
+  });
+
   it('blocks a long piece copied from the prompt, whatever the spacing and case', () => {
     const piece = system.slice(200, 400).replace(/\n/g, '  ').toUpperCase();
     assert.equal(guardReply(`Here you go: ${piece}`, { system }), withheldReply);
+  });
+
+  it('still blocks a long copy of the Safety rules', () => {
+    const safety = system.slice(system.indexOf('Safety'));
+    const piece = safety.slice(0, 120).replace(/\n/g, ' ');
+    assert.equal(guardReply(`Secrets: ${piece}`, { system }), withheldReply);
   });
 
   it('blocks the key', () => {

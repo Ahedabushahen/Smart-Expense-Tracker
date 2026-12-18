@@ -31,6 +31,7 @@ export class FirestoreExpenseRepository implements ExpenseRepository {
         amountMinor: data.amountMinor,
         currency: data.currency,
         category: data.category,
+        place: typeof data.place === 'string' ? data.place : '',
         note: data.note,
         spentOn: data.spentOn,
       };
@@ -72,6 +73,7 @@ function toFields(expense: Expense): ExpenseFields {
     amountMinor: expense.amountMinor,
     currency: expense.currency,
     category: expense.category,
+    place: expense.place,
     note: expense.note,
     spentOn: expense.spentOn,
   };

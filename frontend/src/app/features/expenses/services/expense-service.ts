@@ -129,6 +129,41 @@ export class ExpenseService {
     return [...seen.values()].sort((left, right) => left.localeCompare(right));
   }
 
+  /** The distinct shop names the person has used, sorted. Empty place is skipped. */
+  async placesUsed(): Promise<string[]> {
+    const expenses = await this.repository.list();
+    const seen = new Map<string, string>();
+
+    for (const expense of expenses) {
+      const name = expense.place.trim();
+      if (name !== '' && !seen.has(normalizePlace(name))) {
+        seen.set(normalizePlace(name), name);
+      }
+    }
+
+    return [...seen.values()].sort((left, right) => left.localeCompare(right, undefined, { sensitivity: 'base' }));
+  }
+
+  /**
+   * Expenses at one shop in one month. The place can be a short part of the saved name
+   * (for example "מנטה" matches "דלק מנטה …"), so chat questions still find the right rows.
+   */
+  async expensesForPlace(year: number, month: number, place: string): Promise<Expense[]> {
+    const wanted = normalizePlace(place);
+    if (wanted === '') {
+      return [];
+    }
+
+    return (await this.expensesForMonth(year, month))
+      .filter((expense) => placeMatches(expense.place, wanted) || placeMatches(expense.note, wanted))
+      .sort((left, right) => left.spentOn.localeCompare(right.spentOn) || left.id.localeCompare(right.id));
+  }
+
+  /** Totals for one shop in one month, one row per currency. */
+  async totalsForPlace(year: number, month: number, place: string): Promise<CurrencyTotal[]> {
+    return totalsByCurrency(await this.expensesForPlace(year, month, place));
+  }
+
   /** One saved expense, or null when there is none with this id. */
   async findById(id: string): Promise<Expense | null> {
     const expenses = await this.repository.list();
@@ -247,4 +282,19 @@ function isRealDate(value: string): boolean {
     date.getUTCMonth() === month - 1 &&
     date.getUTCDate() === day
   );
+}
+
+/** Lowercase and collapse spaces so Hebrew and English place names compare fairly. */
+function normalizePlace(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/** True when the saved place and the asked place are the same, or one contains the other. */
+function placeMatches(expensePlace: string, wantedNormalized: string): boolean {
+  const saved = normalizePlace(expensePlace);
+  if (saved === '' || wantedNormalized === '') {
+    return false;
+  }
+
+  return saved === wantedNormalized || saved.includes(wantedNormalized) || wantedNormalized.includes(saved);
 }
