@@ -46,4 +46,40 @@ describe('PhotoReceiptService', () => {
       service({ extractText: () => Promise.reject(new Error('The photo could not be read.')) }).scan(photo),
     ).rejects.toThrow('could not be read');
   });
+
+  it('uses the AI reader when it is available, and fills gaps from the receipt text', async () => {
+    const result = await new PhotoReceiptService(
+      { extractText: () => Promise.resolve('should not be used') },
+      new ReceiptScanService(),
+      {
+        scan: async () => ({
+          amountMinor: 14900,
+          currency: 'ILS',
+          category: 'Car & Transportation',
+          place: 'דלק מנטה',
+          note: '',
+          spentOn: '',
+          rawText: 'דלק מנטה\n16/12/2026\nסה"כ 149.00',
+          source: 'photo-ai',
+        }),
+      },
+    ).scan(photo);
+
+    expect(result.source).toBe('photo-ai');
+    expect(result.amountMinor).toBe(14900);
+    expect(result.place).toBe('דלק מנטה');
+    expect(result.spentOn).toBe('2026-12-16');
+  });
+
+  it('falls back to the browser reader when the AI reader is unavailable', async () => {
+    const { PhotoVisionUnavailable } = await import('../repository/photo-vision-repository');
+    const result = await new PhotoReceiptService(
+      { extractText: () => Promise.resolve('Cafe Aroma\n15/03/2026\nTotal 30.50') },
+      new ReceiptScanService(),
+      { scan: () => Promise.reject(new PhotoVisionUnavailable('off')) },
+    ).scan(photo);
+
+    expect(result.source).toBe('photo-ocr');
+    expect(result.amountMinor).toBe(3050);
+  });
 });

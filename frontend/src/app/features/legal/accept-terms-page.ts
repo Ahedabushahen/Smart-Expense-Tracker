@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthSession } from '../../core/auth-session';
+import { ChatMemory } from '../assistant/chat/chat-memory';
 import { TermsAcceptanceService } from './services/terms-acceptance-service';
 import { termsUpdatedOn } from './terms-content';
 import { Brand } from '../../shared/brand';
@@ -19,6 +20,7 @@ export class AcceptTermsPage {
   private readonly terms = inject(TermsAcceptanceService);
   private readonly session = inject(AuthSession);
   private readonly router = inject(Router);
+  private readonly chat = inject(ChatMemory);
 
   protected readonly updatedOn = termsUpdatedOn;
   protected readonly agreed = signal(false);
@@ -45,6 +47,7 @@ export class AcceptTermsPage {
   }
 
   protected async signOut(): Promise<void> {
+    this.chat.reset();
     await this.session.signOut();
     await this.router.navigateByUrl('/sign-in');
   }

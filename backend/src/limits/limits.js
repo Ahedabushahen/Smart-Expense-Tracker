@@ -4,9 +4,11 @@ export const limits = {
   // Per signed-in person (uid). Kept in memory, so a backend restart resets the counters.
   chatCallsPerMinute: 20,
   embedCallsPerMinute: 20,
+  scanCallsPerMinute: 10,
   // One chat answer can use several calls: one per tool step, plus the final answer.
   chatCallsPerDay: 300,
   embedTextsPerDay: 2000,
+  scanCallsPerDay: 80,
 
   // The most the model may write in one call. Thinking tokens count towards this too.
   maxOutputTokens: 2048,

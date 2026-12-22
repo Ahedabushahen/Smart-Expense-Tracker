@@ -6,6 +6,7 @@ import { ModelError } from './chat/gemini-chat.js';
 import { suggestCategoryFromKeywords } from './suggest/keyword-rules.js';
 import { limits as defaultLimits } from './limits/limits.js';
 import { extractPdfText, looksLikePdf } from './pdf/pdf-text.js';
+import { looksLikeReceiptImage } from './scan/receipt-image.js';
 import { buildChatSystemPrompt } from './chat/prompts/chat-system-prompt.js';
 import { guardReply } from './chat/reply-guard.js';
 import { createUsageLimiter } from './limits/usage-limiter.js';
@@ -14,10 +15,16 @@ import { createUsageLimiter } from './limits/usage-limiter.js';
 const allowedOrigins = new Set(['http://localhost:4200', 'http://127.0.0.1:4200']);
 
 const maxPdfBytes = 5 * 1024 * 1024;
+const maxPhotoBytes = 10 * 1024 * 1024;
 
 const pdfUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxPdfBytes, files: 1 },
+});
+
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: maxPhotoBytes, files: 1 },
 });
 
 const smallJson = express.json({ limit: '16kb' });
@@ -40,6 +47,7 @@ export function createApp({
   suggestCategory = suggestCategoryFromKeywords,
   chatModel,
   embedder,
+  scanReceipt,
   limits = defaultLimits,
   usageLimiter = createUsageLimiter({ limits }),
   logger = console,
@@ -111,6 +119,37 @@ export function createApp({
     }
 
     response.json({ rawText });
+  });
+
+  // The photo is read in memory, sent to the model for this one call, and never stored.
+  app.post('/ai/scan-photo', photoUpload.single('file'), async (request, response) => {
+    if (!scanReceipt) {
+      response.status(503).json({ error: 'Photo reading with the AI model is not set up on this backend.', code: 'not_configured' });
+      return;
+    }
+
+    const file = request.file;
+    if (!file) {
+      response.status(400).json({ error: 'Send a photo in the "file" field.' });
+      return;
+    }
+
+    if (!looksLikeReceiptImage(file.buffer)) {
+      response.status(400).json({ error: 'Only JPG, PNG, or WebP photos can be scanned.' });
+      return;
+    }
+
+    const allowed = usageLimiter.use(request.uid, 'scan');
+    if (!allowed.ok) {
+      sendLimit(response, allowed);
+      return;
+    }
+
+    try {
+      response.json(await scanReceipt(file.buffer));
+    } catch (error) {
+      sendModelError(response, error, logger);
+    }
   });
 
   app.post('/ai/chat', largeJson, async (request, response) => {
@@ -199,7 +238,7 @@ export function createApp({
     if (error instanceof multer.MulterError) {
       const tooLarge = error.code === 'LIMIT_FILE_SIZE';
       response.status(tooLarge ? 413 : 400).json({
-        error: tooLarge ? 'The PDF is larger than 5 MB.' : 'The upload could not be read.',
+        error: tooLarge ? 'The file is larger than the upload limit.' : 'The upload could not be read.',
       });
       return;
     }

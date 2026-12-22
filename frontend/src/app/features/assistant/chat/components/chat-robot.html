@@ -12,7 +12,7 @@
     </button>
 
     <a class="robot-link" routerLink="/chat">
-      <span class="bubble">Hi! Let's chat and make a plan for your spending.</span>
+      <span class="bubble">{{ openChat().length > 0 ? 'Your chat is still here. Tap to continue.' : "Hi! Let's chat and make a plan for your spending." }}</span>
 
       <!--
         The stage is a fixed hit box. Hover targets this box, not the moving SVG,

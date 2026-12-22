@@ -1,4 +1,4 @@
-import { ocrTargetSize, stretchContrast } from '../services/image-preprocess';
+import { binarize, ocrTargetSize, stretchContrast } from '../services/image-preprocess';
 import { ImageTextRepository } from './image-text-repository';
 
 /**
@@ -10,11 +10,12 @@ import { ImageTextRepository } from './image-text-repository';
 export class TesseractImageTextRepository implements ImageTextRepository {
   async extractText(image: Blob): Promise<string> {
     try {
-      const { createWorker } = await import('tesseract.js');
+      const { createWorker, PSM } = await import('tesseract.js');
       // Hebrew and English together, because Israeli receipts mix both (Hebrew words, Latin numbers).
       const worker = await createWorker(['heb', 'eng']);
 
       try {
+        await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
         const { data } = await worker.recognize(await prepare(image));
         return data.text.trim();
       } finally {
@@ -51,6 +52,7 @@ async function prepare(image: Blob): Promise<Blob> {
 
   const pixels = context.getImageData(0, 0, width, height);
   stretchContrast(pixels.data);
+  binarize(pixels.data);
   context.putImageData(pixels, 0, 0);
 
   return new Promise((resolve, reject) =>

@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthSession } from '../../../core/auth-session';
+import { ChatMemory } from '../../assistant/chat/chat-memory';
 import { ChatRobot } from '../../assistant/chat/components/chat-robot';
 import { MonthInsightPanel } from '../ai/components/month-insight-panel';
 import { MonthInsight } from '../ai/models/month-insight';
@@ -26,6 +27,7 @@ export class ExpensePage {
   private readonly expensesService = inject(ExpenseService);
   private readonly session = inject(AuthSession);
   private readonly router = inject(Router);
+  private readonly chat = inject(ChatMemory);
   private readonly insights = inject(MonthInsightService);
   private readonly indexing = inject(IndexingService);
   private readonly queryParams = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -45,6 +47,8 @@ export class ExpensePage {
 
   /** "month" shows one month's transactions, "year" shows charts for a whole year. */
   protected readonly view = signal<'month' | 'year'>('month');
+  /** True when the person already started chatting in this visit. */
+  protected readonly chatOpen = computed(() => this.chat.messages().length > 0);
   protected readonly reportYear = signal(new Date().getFullYear());
   protected readonly yearExpenses = signal<Expense[]>([]);
   protected readonly previousYearExpenses = signal<Expense[]>([]);
@@ -201,6 +205,7 @@ export class ExpensePage {
   }
 
   protected async signOut(): Promise<void> {
+    this.chat.reset();
     await this.session.signOut();
     await this.router.navigateByUrl('/sign-in');
   }

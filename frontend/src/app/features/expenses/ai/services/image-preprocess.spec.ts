@@ -1,4 +1,4 @@
-import { ocrTargetSize, stretchContrast } from './image-preprocess';
+import { binarize, ocrTargetSize, stretchContrast } from './image-preprocess';
 
 function pixelsOf(...greys: number[]): Uint8ClampedArray {
   return new Uint8ClampedArray(greys.flatMap((grey) => [grey, grey, grey, 255]));
@@ -50,5 +50,16 @@ describe('ocrTargetSize', () => {
 
   it('keeps a photo that is already a good size', () => {
     expect(ocrTargetSize(1800, 1200)).toEqual({ width: 1800, height: 1200 });
+  });
+});
+
+describe('binarize', () => {
+  it('turns faint ink black and paper white', () => {
+    const pixels = pixelsOf(...Array(50).fill(40), ...Array(50).fill(210));
+
+    binarize(pixels);
+
+    expect(pixels[0]).toBe(0);
+    expect(pixels[pixels.length - 4]).toBe(255);
   });
 });

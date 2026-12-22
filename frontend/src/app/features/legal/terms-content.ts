@@ -5,8 +5,8 @@
  * Change `termsVersion` whenever the meaning of the text changes. Everyone is then asked to
  * accept the new version the next time they open the app.
  */
-export const termsVersion = '2026-12-16-2';
-export const termsUpdatedOn = 'December 16, 2026';
+export const termsVersion = '2026-12-22';
+export const termsUpdatedOn = 'December 22, 2026';
 
 /** Shown at the end of the terms when it is not empty. Fill it in before the app is public. */
 export const contactEmail = '';
@@ -66,7 +66,7 @@ export const termsSections: TermsSection[] = [
     paragraphs: ['Some features process what you give them. This is what happens:'],
     bullets: [
       'A receipt PDF is sent to the app\'s server so its text can be read. It is handled in memory to read the text and is not stored.',
-      'A receipt photo is read in your browser. The photo is not uploaded.',
+      'A receipt photo is sent to the app\'s server so it can be read. If the person running the app has switched on a Google Gemini model, the photo is sent to Google for that reading. The photo is handled in memory and is not stored. If the AI reader is off, the photo is read in your browser instead.',
       'To suggest a category, the note you typed (or the shop name found on a receipt) is sent to the app\'s suggestion service. If the person running the app has switched on a Google Gemini model, only that short text is sent to Google for this. Amounts, dates, and account details are not sent.',
       'You decide what to save. Nothing scanned or suggested is saved until you confirm it.',
     ],

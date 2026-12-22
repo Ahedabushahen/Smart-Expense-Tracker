@@ -5,6 +5,7 @@ import { AuthSession } from './core/auth-session';
 import './core/firebase';
 import { HttpAiSuggestionRepository } from './features/expenses/ai/repository/http-ai-suggestion-repository';
 import { HttpPdfTextRepository } from './features/expenses/ai/repository/http-pdf-text-repository';
+import { HttpPhotoVisionRepository } from './features/expenses/ai/repository/http-photo-vision-repository';
 import { TesseractImageTextRepository } from './features/expenses/ai/repository/tesseract-image-text-repository';
 import { AiSuggestionService } from './features/expenses/ai/services/ai-suggestion-service';
 import { PdfReceiptService } from './features/expenses/ai/services/pdf-receipt-service';
@@ -88,7 +89,7 @@ export const appConfig: ApplicationConfig = {
       provide: PhotoReceiptService,
       deps: [ReceiptScanService],
       useFactory: (scanner: ReceiptScanService) =>
-        new PhotoReceiptService(new TesseractImageTextRepository(), scanner),
+        new PhotoReceiptService(new TesseractImageTextRepository(), scanner, new HttpPhotoVisionRepository()),
     },
   ],
 };

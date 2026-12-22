@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { AuthSession } from '../../../../core/auth-session';
 import { DownloadRegistry } from '../../exports/services/download-registry';
 import { DocumentLibrary, DocumentSource, UploadError } from '../../documents/services/document-library';
+import { ChatMemory } from '../chat-memory';
 import { ChatMessage } from '../models/chat-message';
 import { CHAT_REPOSITORY, ChatRepository } from '../repository/chat-repository';
 import { FakeChatRepository } from '../repository/fake-chat-repository';
@@ -52,6 +53,8 @@ describe('ChatPage', () => {
         { provide: AuthSession, useValue: { signOut: async () => undefined } },
       ],
     });
+
+    TestBed.inject(ChatMemory).reset();
 
     const fixture = TestBed.createComponent(ChatPage);
     fixture.detectChanges();
@@ -311,10 +314,51 @@ describe('ChatPage', () => {
     expect(seen).toEqual([1, 3]);
   });
 
-  it('links back to the expense page', () => {
+  it('links back to the expense page with a label the person can see', () => {
     const { element } = setup();
+    const back = element.querySelector('a[href="/"]');
 
-    expect(element.querySelector('a[href="/"]')?.getAttribute('aria-label')).toBe('Back to expenses');
+    expect(back?.getAttribute('aria-label')).toBe('Back to expenses');
+    expect(back?.textContent).toContain('Back to expenses');
+  });
+
+  it('starts a blank conversation when New chat is pressed', async () => {
+    const { fixture, element, send, type, settle } = setup();
+    const newChat = () => element.querySelector<HTMLButtonElement>('button[aria-label="New chat"]')!;
+
+    expect(newChat().disabled).toBe(true);
+
+    await type('hi');
+    send().click();
+    await settle();
+
+    expect(newChat().disabled).toBe(false);
+    expect(bubbles(element)[0]).toBe('hi');
+
+    newChat().click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('app-chat-empty-state')).not.toBeNull();
+    expect(element.querySelector('.message')).toBeNull();
+    expect(newChat().disabled).toBe(true);
+  });
+
+  it('keeps the conversation when the person leaves the page and comes back', async () => {
+    const { fixture, send, type, settle } = setup();
+
+    await type('hi');
+    send().click();
+    await settle();
+    fixture.destroy();
+
+    const again = TestBed.createComponent(ChatPage);
+    again.detectChanges();
+    await again.whenStable();
+    again.detectChanges();
+    const element = again.nativeElement as HTMLElement;
+
+    expect(element.querySelector('app-chat-empty-state')).toBeNull();
+    expect([...element.querySelectorAll('.message .bubble')].map((item) => item.textContent)[0]).toBe('hi');
   });
 
   it('keeps documents in a drawer that opens from the header', () => {
@@ -340,7 +384,7 @@ describe('ChatPage', () => {
     expect(input.maxLength).toBe(2000);
   });
 
-  it('stops a reply that is still loading when the person leaves the page', async () => {
+  it('keeps a reply that is still loading when the person leaves the page', async () => {
     let signal: AbortSignal | undefined;
     const slow: ChatRepository = {
       reply: (_messages, options) => {
@@ -357,17 +401,20 @@ describe('ChatPage', () => {
 
     fixture.destroy();
 
-    expect(signal?.aborted).toBe(true);
+    expect(signal?.aborted).toBe(false);
   });
 
-  it('releases the download links when the page closes', () => {
+  it('releases the download links when the visit is signed out, not when the page closes', () => {
     const release = vi.fn();
     TestBed.configureTestingModule({ providers: [{ provide: DownloadRegistry, useValue: { releaseAll: release, owns: () => false } }] });
     const { fixture } = setup();
+    release.mockClear();
 
     fixture.destroy();
+    expect(release).not.toHaveBeenCalled();
 
-    expect(release).toHaveBeenCalledOnce();
+    TestBed.inject(ChatMemory).reset();
+    expect(release).toHaveBeenCalled();
   });
 
   describe('documents', () => {

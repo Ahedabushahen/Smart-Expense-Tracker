@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ChatMemory } from '../chat-memory';
 import { ChatRobot } from './chat-robot';
 
 describe('ChatRobot', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({ imports: [ChatRobot], providers: [provideRouter([])] });
+    TestBed.inject(ChatMemory).reset();
   });
 
   function setup() {
@@ -18,6 +20,13 @@ describe('ChatRobot', () => {
     const { element } = setup();
 
     expect(element.querySelector('.bubble')?.textContent).toContain("Hi! Let's chat and make a plan for your spending.");
+  });
+
+  it('invites the person back when a chat is already open', () => {
+    TestBed.inject(ChatMemory).messages.set([{ id: '1', role: 'user', text: 'hi', sentAt: '2026-12-16T08:00:00.000Z' }]);
+    const { element } = setup();
+
+    expect(element.querySelector('.bubble')?.textContent).toContain('Your chat is still here');
   });
 
   it('is a link to the chat page', () => {

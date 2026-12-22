@@ -119,6 +119,12 @@ Responses:
 
 The file is read in memory with the `pdf-parse` library. It is never saved to disk, uploaded to Firebase Storage, or sent to a paid OCR service. The file's content is checked for the `%PDF-` header, not just its content type.
 
+### `POST /ai/scan-photo`
+
+Reads a receipt photo with the Gemini model. Send a multipart form with the photo in the `file` field (JPEG, PNG, or WebP, maximum 10 MB). Without a Gemini key this route answers `503` and the app falls back to reading the photo in the browser.
+
+The photo is handled in memory, sent to Google for that one reading, and is not stored.
+
 ## Using the Gemini model for suggestions
 
 By default `POST /ai/suggest-category` uses the free keyword rules. To use the Gemini model instead:

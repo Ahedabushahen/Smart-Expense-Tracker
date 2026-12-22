@@ -11,7 +11,7 @@ export interface ObjectUrlApi {
  *
  * Only a link the app created itself is a link the chat may turn into a download button.
  * This stops a model (or a document) from putting any other address in front of the person.
- * The files stay in the browser: nothing is uploaded, and every link is released when the chat closes.
+ * The files stay in the browser: nothing is uploaded, and every link is released when the visit's chat is cleared.
  */
 @Injectable({ providedIn: 'root', useFactory: () => new DownloadRegistry() })
 export class DownloadRegistry {
@@ -31,7 +31,7 @@ export class DownloadRegistry {
     return typeof url === 'string' && this.urls.has(url);
   }
 
-  /** Releases every link. Called when the chat page closes. */
+  /** Releases every link. Called when the visit's chat is cleared. */
   releaseAll(): void {
     for (const url of this.urls) {
       this.api.revokeObjectURL(url);

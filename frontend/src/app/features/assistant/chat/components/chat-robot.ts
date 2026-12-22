@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ChatMemory } from '../chat-memory';
 
 const hiddenKey = 'chat-robot-hidden';
 
@@ -15,7 +16,9 @@ const hiddenKey = 'chat-robot-hidden';
   styleUrl: './chat-robot.css',
 })
 export class ChatRobot {
+  private readonly chat = inject(ChatMemory);
   protected readonly hidden = signal(readHidden());
+  protected readonly openChat = this.chat.messages;
   /** True while the pointer is over the robot, so it stays fully up and does not vanish. */
   protected readonly up = signal(false);
 

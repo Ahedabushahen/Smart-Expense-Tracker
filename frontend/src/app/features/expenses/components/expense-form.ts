@@ -227,6 +227,7 @@ function describeSource(source: string): string {
     case 'pdf-text':
       return 'the PDF';
     case 'photo-ocr':
+    case 'photo-ai':
       return 'the photo';
     default:
       return 'the receipt';

@@ -150,6 +150,15 @@ describe('POST /ai/scan-pdf', () => {
     const response = await upload(big);
 
     assert.equal(response.status, 413);
-    assert.match((await response.json()).error, /5 MB/);
+    assert.match((await response.json()).error, /upload limit|5 MB/);
+  });
+});
+
+describe('POST /ai/scan-photo', () => {
+  it('answers 503 when photo AI is not set up', async () => {
+    const response = await fetch(`${baseUrl}/ai/scan-photo`, { method: 'POST', headers: signedIn });
+
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, 'not_configured');
   });
 });

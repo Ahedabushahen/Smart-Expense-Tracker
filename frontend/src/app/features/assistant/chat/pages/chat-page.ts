@@ -1,14 +1,14 @@
 import { Component, ElementRef, Injector, OnDestroy, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthSession } from '../../../../core/auth-session';
-import { DownloadRegistry } from '../../exports/services/download-registry';
-import { DocumentsPanel } from '../../documents/components/documents-panel';
 import { DocumentLibrary, DocumentSource, UploadError } from '../../documents/services/document-library';
+import { DocumentsPanel } from '../../documents/components/documents-panel';
 import { maxMessageChars } from '../chat-limits';
+import { ChatMemory } from '../chat-memory';
 import { ChatComposer } from '../components/chat-composer';
 import { ChatEmptyState } from '../components/chat-empty-state';
 import { ChatMessageList } from '../components/chat-message-list';
-import { AttachmentStatus, attachmentKind } from '../models/attachment-status';
+import { attachmentKind } from '../models/attachment-status';
 import { ChatMessage } from '../models/chat-message';
 import { CHAT_REPOSITORY } from '../repository/chat-repository';
 import { prefersReducedMotion, writeGradually } from '../reveal-text';
@@ -20,7 +20,7 @@ const uploadFailedText = 'Sorry, that file could not be added. Please try again.
 /**
  * Where the person talks to the expense helper.
  * It depends on the ChatRepository contract only, so the engine behind it can change.
- * Messages live here and disappear on refresh.
+ * The conversation lives in ChatMemory, so leaving this page does not start a new chat.
  */
 @Component({
   selector: 'app-chat-page',
@@ -32,38 +32,28 @@ export class ChatPage implements OnDestroy {
   private readonly repository = inject(CHAT_REPOSITORY);
   private readonly session = inject(AuthSession);
   private readonly router = inject(Router);
-  private readonly downloads = inject(DownloadRegistry);
   private readonly library = inject(DocumentLibrary);
   private readonly injector = inject(Injector);
-  private readonly leaving = new AbortController();
-  /** Stops the answer that is still being made when the person presses Stop. */
-  private inflight: AbortController | null = null;
+  private readonly memory = inject(ChatMemory);
 
   private readonly conversation = viewChild<ElementRef<HTMLElement>>('conversation');
   private readonly composer = viewChild(ChatComposer);
 
   protected readonly maxMessageChars = maxMessageChars;
 
-  protected readonly messages = signal<ChatMessage[]>([]);
-  protected readonly draft = signal('');
-  protected readonly waiting = signal(false);
-  /** True while the finished answer is still being typed onto the screen. */
-  protected readonly writing = signal(false);
+  protected readonly messages = this.memory.messages;
+  protected readonly draft = this.memory.draft;
+  protected readonly waiting = this.memory.waiting;
+  protected readonly writing = this.memory.writing;
   protected readonly sources = signal<DocumentSource[]>([]);
-  protected readonly uploading = signal(false);
+  protected readonly uploading = this.memory.uploading;
   protected readonly removing = signal(false);
   protected readonly documentsError = signal<string | null>(null);
-  /** The file the person added last, shown above the message box until they dismiss it. */
-  protected readonly attachment = signal<AttachmentStatus | null>(null);
+  protected readonly attachment = this.memory.attachment;
   /** True while a file is being dragged over the page. */
   protected readonly dragging = signal(false);
   /** Documents stay in a side drawer so the conversation can stay centered. */
   protected readonly documentsOpen = signal(false);
-  /**
-   * When true, new messages keep the view at the bottom.
-   * Scrolling up to read older messages turns this off so replies do not yank the page.
-   */
-  private stickToBottom = true;
   /** True while the person has scrolled up in a long conversation. */
   protected readonly jumpToLatest = signal(false);
 
@@ -77,6 +67,8 @@ export class ChatPage implements OnDestroy {
       this.writing();
       afterNextRender(() => this.followLatestIfPinned(), { injector: this.injector });
     });
+
+    afterNextRender(() => this.restorePlace(), { injector: this.injector });
   }
 
   protected setDraft(text: string): void {
@@ -98,6 +90,22 @@ export class ChatPage implements OnDestroy {
     return this.waiting() || this.writing();
   }
 
+  /** True when there is a conversation, a draft, or a reply to clear. */
+  protected canStartNewChat(): boolean {
+    return this.memory.hasOpenChat() || this.uploading();
+  }
+
+  /** Starts a blank conversation. Documents stay; only this chat is cleared. */
+  protected startNewChat(): void {
+    if (!this.canStartNewChat()) {
+      return;
+    }
+
+    this.memory.reset();
+    this.jumpToLatest.set(false);
+    this.composer()?.focus();
+  }
+
   protected async send(): Promise<void> {
     const text = this.draft().trim();
     if (text === '' || text.length > maxMessageChars || this.busy()) {
@@ -115,20 +123,17 @@ export class ChatPage implements OnDestroy {
     this.draft.set('');
     this.waiting.set(true);
     // A new send always returns to the latest messages.
-    this.stickToBottom = true;
+    this.memory.followLatest.set(true);
     this.jumpToLatest.set(false);
 
-    const inflight = new AbortController();
-    this.inflight = inflight;
-    const onLeave = () => inflight.abort();
-    this.leaving.signal.addEventListener('abort', onLeave);
+    const inflight = this.memory.beginReply();
 
     try {
       let answer: ChatMessage;
       try {
         answer = await this.repository.reply(this.messages(), { signal: inflight.signal });
       } catch {
-        // Stopped on purpose, or the person left the page: do not show an error.
+        // Stopped on purpose, or the visit ended: do not show an error.
         if (inflight.signal.aborted) {
           return;
         }
@@ -141,7 +146,7 @@ export class ChatPage implements OnDestroy {
         };
       }
 
-      if (inflight.signal.aborted || this.leaving.signal.aborted) {
+      if (inflight.signal.aborted || this.memory.visitSignal().aborted) {
         return;
       }
 
@@ -149,12 +154,8 @@ export class ChatPage implements OnDestroy {
       this.waiting.set(false);
       await this.writeAnswer(answer, inflight.signal);
     } finally {
-      this.leaving.signal.removeEventListener('abort', onLeave);
-      if (this.inflight === inflight) {
-        this.inflight = null;
-      }
-      // Leaving the page: skip updating the screen that is already gone.
-      if (!this.leaving.signal.aborted) {
+      this.memory.endReply(inflight);
+      if (!this.memory.visitSignal().aborted) {
         this.waiting.set(false);
         this.writing.set(false);
       }
@@ -181,14 +182,14 @@ export class ChatPage implements OnDestroy {
       (partial) => {
         this.messages.update((list) => list.map((message) => (message.id === answer.id ? { ...message, text: partial } : message)));
         // Gentle follow while writing — only if the person stayed at the bottom.
-        if (this.stickToBottom) {
+        if (this.memory.followLatest()) {
           this.scrollToEnd();
         }
       },
       { signal, reducedMotion: prefersReducedMotion() },
     );
 
-    if (this.leaving.signal.aborted) {
+    if (this.memory.visitSignal().aborted) {
       return;
     }
 
@@ -200,14 +201,12 @@ export class ChatPage implements OnDestroy {
 
   /** Stops the answer that is still being made, so the person can send something new. */
   protected stopReply(): void {
-    this.inflight?.abort();
+    this.memory.stopReply();
   }
 
-  /** Stops any answer still being made and releases the download links made in this chat. */
+  /** Remembers the scroll place. The conversation itself stays in ChatMemory. */
   ngOnDestroy(): void {
-    this.leaving.abort();
-    this.inflight?.abort();
-    this.downloads.releaseAll();
+    this.rememberPlace();
   }
 
   /** Adds the PDF or Excel file the person picked or dropped, then tells them in the chat how it went. */
@@ -221,14 +220,14 @@ export class ChatPage implements OnDestroy {
     this.attachment.set({ ...status, state: 'uploading', message: 'Reading the file…' });
 
     try {
-      const added = await this.library.addFile(file, this.leaving.signal);
+      const added = await this.library.addFile(file, this.memory.visitSignal());
       const pieces = `${added.pieces} ${added.pieces === 1 ? 'piece' : 'pieces'}`;
       const cutNote = added.cut ? ' The file was long, so only the first rows were added.' : '';
       this.attachment.set({ ...status, state: 'done', message: `Added · ${pieces}` });
       this.say(`"${added.label}" is ready. I added ${pieces} to your documents, so you can ask me about it.${cutNote}`);
       await this.refreshSources();
     } catch (error) {
-      if (this.leaving.signal.aborted) {
+      if (this.memory.visitSignal().aborted) {
         return;
       }
 
@@ -318,24 +317,51 @@ export class ChatPage implements OnDestroy {
   protected onConversationScroll(): void {
     const element = this.conversation()?.nativeElement;
     if (!element || (this.messages().length === 0 && !this.waiting())) {
-      this.stickToBottom = true;
+      this.memory.followLatest.set(true);
       this.jumpToLatest.set(false);
       return;
     }
 
-    this.stickToBottom = nearBottom(element);
-    this.jumpToLatest.set(!this.stickToBottom);
+    const pinned = nearBottom(element);
+    this.memory.followLatest.set(pinned);
+    this.memory.scrollTop.set(element.scrollTop);
+    this.jumpToLatest.set(!pinned);
   }
 
   /** One tap back to the newest message after scrolling up. */
   protected goToLatest(): void {
-    this.stickToBottom = true;
+    this.memory.followLatest.set(true);
     this.jumpToLatest.set(false);
     this.scrollToEnd();
   }
 
+  private restorePlace(): void {
+    if (this.messages().length === 0 && !this.waiting() && !this.writing()) {
+      return;
+    }
+
+    if (this.memory.followLatest()) {
+      this.scrollToEnd();
+      return;
+    }
+
+    const element = this.conversation()?.nativeElement;
+    if (element) {
+      element.scrollTop = this.memory.scrollTop();
+      this.syncJumpButton();
+    }
+  }
+
+  private rememberPlace(): void {
+    const element = this.conversation()?.nativeElement;
+    if (element) {
+      this.memory.scrollTop.set(element.scrollTop);
+      this.memory.followLatest.set(nearBottom(element) || this.messages().length === 0);
+    }
+  }
+
   private followLatestIfPinned(): void {
-    if (this.stickToBottom) {
+    if (this.memory.followLatest()) {
       this.scrollToEnd();
     } else {
       this.syncJumpButton();
@@ -369,6 +395,7 @@ export class ChatPage implements OnDestroy {
   }
 
   protected async signOut(): Promise<void> {
+    this.memory.reset();
     await this.session.signOut();
     await this.router.navigateByUrl('/sign-in');
   }
