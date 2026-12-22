@@ -18,11 +18,12 @@ export async function extractPdfText(buffer) {
     // Join the pages' own text. The library's combined `text` adds "-- 1 of 1 --" markers,
     // which would make an image-only PDF look like it has content.
     const text = result.pages
+      .slice(0, 20)
       .map((page) => page.text.trim())
       .filter((pageText) => pageText !== '')
       .join('\n\n');
 
-    return repairHebrewOrder(text);
+    return repairHebrewOrder(text).slice(0, 80_000);
   } finally {
     await parser.destroy();
   }

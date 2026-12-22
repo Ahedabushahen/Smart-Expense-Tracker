@@ -1,0 +1,163 @@
+:host {
+  display: block;
+}
+
+.chat-chart {
+  width: min(100%, 28rem);
+  margin: 0.35rem 0 0;
+  padding: 0.85rem 0.95rem 0.75rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.9rem;
+}
+
+.chat-chart figcaption {
+  margin-bottom: 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: #404040;
+}
+
+.chat-chart ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 7.5rem) 1fr auto;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.chart-label {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: #404040;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-track {
+  display: block;
+  height: 0.7rem;
+  overflow: hidden;
+  background: #eef2ff;
+  border-radius: 999px;
+}
+
+.chart-fill {
+  display: block;
+  height: 100%;
+  background: #4f46e5;
+  border-radius: inherit;
+}
+
+.chart-amount {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: #171717;
+  white-space: nowrap;
+}
+
+.line-chart {
+  display: block;
+  width: 100%;
+  height: 8.5rem;
+}
+
+.line-grid {
+  fill: none;
+  stroke: #e5e7eb;
+  stroke-width: 1;
+}
+
+.line-stroke {
+  fill: none;
+  stroke: #4f46e5;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-dot {
+  fill: #fff;
+  stroke: #4f46e5;
+  stroke-width: 2.5;
+}
+
+.line-labels {
+  margin-top: 0.35rem;
+}
+
+.line-labels li,
+.pie-legend li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.pie-wrap {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.pie {
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 50%;
+}
+
+.pie-hole {
+  width: 4.1rem;
+  height: 4.1rem;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.pie-legend li {
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+}
+
+.share {
+  min-width: 2.4rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: #525252;
+  text-align: end;
+}
+
+@media (max-width: 40rem) {
+  .bar-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .chart-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+
+  .pie-wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .pie-legend {
+    width: 100%;
+  }
+}

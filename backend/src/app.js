@@ -1,7 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { requireSignIn } from './auth/auth.js';
-import { validateChatRequest } from './chat/chat-messages.js';
+import { cleanText, validateChatRequest } from './chat/chat-messages.js';
 import { ModelError } from './chat/gemini-chat.js';
 import { suggestCategoryFromKeywords } from './suggest/keyword-rules.js';
 import { limits as defaultLimits } from './limits/limits.js';
@@ -56,6 +56,17 @@ export function createApp({
   today = () => new Date().toISOString().slice(0, 10),
 } = {}) {
   const app = express();
+  app.disable('x-powered-by');
+
+  app.use((_request, response, next) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('X-Frame-Options', 'DENY');
+    response.setHeader('Referrer-Policy', 'no-referrer');
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    response.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()');
+    next();
+  });
 
   app.use((request, response, next) => {
     const origin = request.headers.origin;
@@ -85,7 +96,13 @@ export function createApp({
       return;
     }
 
-    response.json(await suggestCategory(note));
+    const cleaned = cleanText(note).trim();
+    if (cleaned.length > 500) {
+      response.status(400).json({ error: 'The note is too long.' });
+      return;
+    }
+
+    response.json(await suggestCategory(cleaned));
   });
 
   // The PDF is read in memory and never written to disk, Storage, or a paid OCR service.
@@ -99,6 +116,12 @@ export function createApp({
 
     if (!looksLikePdf(file.buffer)) {
       response.status(400).json({ error: 'The file is not a PDF.' });
+      return;
+    }
+
+    const allowedPdf = usageLimiter.use(request.uid, 'pdf');
+    if (!allowedPdf.ok) {
+      sendLimit(response, allowedPdf);
       return;
     }
 
@@ -204,29 +227,35 @@ export function createApp({
     const texts = request.body?.texts;
     const purpose = request.body?.purpose === 'query' ? 'query' : 'document';
 
-    if (!Array.isArray(texts) || texts.length === 0 || !texts.every((text) => typeof text === 'string' && text.trim() !== '')) {
+    if (!Array.isArray(texts) || texts.length === 0 || !texts.every((text) => typeof text === 'string')) {
       response.status(400).json({ error: 'The request body must be { "texts": [non-empty strings] }.' });
       return;
     }
 
-    if (texts.length > limits.maxEmbedTexts) {
+    const cleanedTexts = texts.map((text) => cleanText(text));
+    if (!cleanedTexts.every((text) => text.trim() !== '')) {
+      response.status(400).json({ error: 'The request body must be { "texts": [non-empty strings] }.' });
+      return;
+    }
+
+    if (cleanedTexts.length > limits.maxEmbedTexts) {
       response.status(400).json({ error: `Send at most ${limits.maxEmbedTexts} texts at a time.` });
       return;
     }
 
-    if (texts.some((text) => text.length > limits.maxEmbedTextChars)) {
+    if (cleanedTexts.some((text) => text.length > limits.maxEmbedTextChars)) {
       response.status(400).json({ error: `Each text must be at most ${limits.maxEmbedTextChars} characters.` });
       return;
     }
 
-    const allowed = usageLimiter.use(request.uid, 'embed', texts.length);
+    const allowed = usageLimiter.use(request.uid, 'embed', cleanedTexts.length);
     if (!allowed.ok) {
       sendLimit(response, allowed);
       return;
     }
 
     try {
-      response.json({ embeddings: await embedder(texts, purpose) });
+      response.json({ embeddings: await embedder(cleanedTexts, purpose) });
     } catch (error) {
       sendModelError(response, error, logger);
     }

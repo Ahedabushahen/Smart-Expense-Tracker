@@ -12,10 +12,13 @@ describe('Brand', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.brand-name')?.textContent).toBe(appName);
   });
 
-  it('hides the decorative logo from screen readers', () => {
+  it('shows the app logo and hides it from screen readers', () => {
     const fixture = TestBed.createComponent(Brand);
     fixture.detectChanges();
+    const logo = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>('img.logo');
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.logo')?.getAttribute('aria-hidden')).toBe('true');
+    expect(logo?.getAttribute('src')).toBe('logo.jpg');
+    expect(logo?.getAttribute('aria-hidden')).toBe('true');
+    expect(logo?.getAttribute('alt')).toBe('');
   });
 });

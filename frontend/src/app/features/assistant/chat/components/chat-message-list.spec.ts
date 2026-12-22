@@ -235,6 +235,87 @@ describe('ChatMessageList', () => {
       expect(element.querySelector('a')).toBeNull();
     });
 
+    it('shows a line graph from the tool numbers, not from the answer text', () => {
+      const element = render([
+        {
+          id: 'c1',
+          role: 'assistant',
+          text: 'March was higher than February.',
+          sentAt: '2026-12-16T08:00:00.000Z',
+          charts: [
+            {
+              title: 'Spending by month',
+              currency: 'ILS',
+              kind: 'line',
+              bars: [
+                { label: 'Feb 2026', amount: '30.00', amountMinor: 3000 },
+                { label: 'Mar 2026', amount: '90.00', amountMinor: 9000 },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      const chart = element.querySelector('.chat-chart');
+      expect(chart?.getAttribute('data-kind')).toBe('line');
+      expect(chart?.querySelector('figcaption')?.textContent).toBe('Spending by month · ILS');
+      expect(chart?.querySelector('.line-stroke')?.getAttribute('d')).toMatch(/^M/);
+      expect([...chart!.querySelectorAll('.chart-label')].map((item) => item.textContent)).toEqual(['Feb 2026', 'Mar 2026']);
+      expect([...chart!.querySelectorAll('.chart-amount')].map((item) => item.textContent)).toEqual(['30.00 ILS', '90.00 ILS']);
+    });
+
+    it('shows a pie chart for a category comparison', () => {
+      const element = render([
+        {
+          id: 'c3',
+          role: 'assistant',
+          text: 'Transport was higher than groceries.',
+          sentAt: '2026-12-16T08:00:00.000Z',
+          charts: [
+            {
+              title: 'Groceries vs Car',
+              currency: 'ILS',
+              kind: 'pie',
+              bars: [
+                { label: 'Groceries', amount: '40.00', amountMinor: 4000 },
+                { label: 'Car', amount: '80.00', amountMinor: 8000 },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      const chart = element.querySelector('.chat-chart');
+      expect(chart?.getAttribute('data-kind')).toBe('pie');
+      expect(chart?.querySelector('.pie')).not.toBeNull();
+      expect([...chart!.querySelectorAll('.share')].map((item) => item.textContent)).toEqual(['33%', '67%']);
+    });
+
+    it('does not show a graph while the answer is still being written', () => {
+      const element = render([
+        {
+          id: 'c2',
+          role: 'assistant',
+          text: 'March was higher',
+          sentAt: '2026-12-16T08:00:00.000Z',
+          streaming: true,
+          charts: [
+            {
+              title: 'Spending by month',
+              currency: 'ILS',
+              kind: 'line',
+              bars: [
+                { label: 'Feb 2026', amount: '30.00', amountMinor: 3000 },
+                { label: 'Mar 2026', amount: '90.00', amountMinor: 9000 },
+              ],
+            },
+          ],
+        },
+      ]);
+
+      expect(element.querySelector('.chat-chart')).toBeNull();
+    });
+
     it('never turns a link that was already released into a button', () => {
       const registry = new DownloadRegistry({
         createObjectURL: () => 'blob:test/9',

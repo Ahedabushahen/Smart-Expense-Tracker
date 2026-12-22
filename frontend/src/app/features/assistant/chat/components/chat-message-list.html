@@ -20,6 +20,12 @@
           }
         </div>
 
+        @if (!message.streaming && message.charts?.length) {
+          @for (chart of message.charts!; track chart.title + chart.currency + chart.kind) {
+            <app-chat-chart [chart]="chart" />
+          }
+        }
+
         @if (!message.streaming && canDownload(message.attachment)) {
           <button type="button" class="btn btn-secondary btn-sm download" (click)="download(message.attachment!)">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

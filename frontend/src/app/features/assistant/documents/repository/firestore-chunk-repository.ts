@@ -76,6 +76,10 @@ export class FirestoreChunkRepository implements ChunkRepository {
   }
 
   private reference(id: string) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+      throw new Error('That document id is not valid.');
+    }
+
     return doc(this.db, 'users', this.requireUid(), 'chunks', id);
   }
 
@@ -83,6 +87,9 @@ export class FirestoreChunkRepository implements ChunkRepository {
     const uid = this.session.userId();
     if (!uid) {
       throw new Error('You must be signed in to use your documents.');
+    }
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) {
+      throw new Error('That account id is not valid.');
     }
     return uid;
   }

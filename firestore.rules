@@ -4,16 +4,16 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId}/expenses/{expenseId} {
       allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidExpense(request.resource.data);
-      allow delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isSafeId(expenseId) && isValidExpense(request.resource.data);
+      allow delete: if isOwner(userId) && isSafeId(expenseId);
     }
 
     // Searchable pieces of this person's notes, receipts, and uploaded files, with their embeddings.
     // Only they can read, add, or remove them. A chunk is never edited: it is replaced by a new one.
     match /users/{userId}/chunks/{chunkId} {
       allow read: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidChunk(request.resource.data);
-      allow delete: if isOwner(userId);
+      allow create: if isOwner(userId) && isSafeId(chunkId) && isValidChunk(request.resource.data);
+      allow delete: if isOwner(userId) && isSafeId(chunkId);
     }
 
     // The record that this person accepted the terms. Only they can read or write it,
@@ -29,17 +29,24 @@ function isOwner(userId) {
   return request.auth != null && request.auth.uid == userId;
 }
 
+function isSafeId(id) {
+  return id.matches('^[A-Za-z0-9_-]{1,128}$');
+}
+
 function isValidExpense(data) {
   return data.keys().hasOnly(['amountMinor', 'currency', 'category', 'place', 'note', 'spentOn'])
     && data.amountMinor is number
     && data.amountMinor == int(data.amountMinor)
     && data.amountMinor > 0
-    && data.currency is string
-    && data.currency.size() > 0
+    && data.amountMinor <= 100000000
+    && data.currency in ['ILS', 'USD']
     && data.category is string
     && data.category.size() > 0
+    && data.category.size() <= 80
     && data.place is string
+    && data.place.size() <= 80
     && data.note is string
+    && data.note.size() <= 500
     && data.spentOn is string
     && data.spentOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
 }
@@ -55,7 +62,7 @@ function isValidChunk(data) {
     && data.sourceLabel.size() > 0
     && data.sourceLabel.size() <= 200
     && data.expenseId is string
-    && data.expenseId.size() <= 100
+    && (data.expenseId == '' || isSafeId(data.expenseId))
     && data.embedding is list
     && data.embedding.size() == 768
     && data.embedding[0] is number

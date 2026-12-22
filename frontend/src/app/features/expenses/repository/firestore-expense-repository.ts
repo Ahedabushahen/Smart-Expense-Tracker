@@ -56,6 +56,10 @@ export class FirestoreExpenseRepository implements ExpenseRepository {
   }
 
   private reference(id: string) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+      throw new Error('That expense id is not valid.');
+    }
+
     return doc(this.db, 'users', this.requireUid(), 'expenses', id);
   }
 
@@ -63,6 +67,9 @@ export class FirestoreExpenseRepository implements ExpenseRepository {
     const uid = this.session.userId();
     if (!uid) {
       throw new Error('You must be signed in to manage expenses.');
+    }
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) {
+      throw new Error('That account id is not valid.');
     }
     return uid;
   }

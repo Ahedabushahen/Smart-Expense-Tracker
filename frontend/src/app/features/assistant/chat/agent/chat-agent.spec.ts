@@ -155,6 +155,36 @@ describe('ChatAgent', () => {
     expect((await agentWith(client, total).reply(conversation)).sources).toBeUndefined();
   });
 
+  it('attaches a comparison graph from the compare tool and hides the graph payload from the model', async () => {
+    const charts = [
+      {
+        title: 'Spending by month',
+        currency: 'ILS',
+        kind: 'line',
+        bars: [
+          { label: 'Feb 2026', amount: '30.00', amountMinor: 3000 },
+          { label: 'Mar 2026', amount: '80.00', amountMinor: 8000 },
+        ],
+      },
+    ];
+    const comparer = defineTool({ name: 'compare_spending', description: 'd', parameters: { type: 'object', properties: {} } }, async () => ({
+      title: 'Spending by month',
+      charts,
+      rows: [],
+    }));
+    const { client, sent } = scripted(ask('compare_spending'), {
+      type: 'message',
+      text: 'March was higher than February.',
+    });
+
+    const reply = await agentWith(client, comparer).reply(conversation);
+
+    expect(reply.charts).toEqual(charts);
+    const toolMessage = sent[1].messages.at(-1) as { result: Record<string, unknown> };
+    expect(toolMessage.result['charts']).toBeUndefined();
+    expect(toolMessage.result['status']).toContain('comparison graph');
+  });
+
   it('replaces a huge tool result with an error instead of sending it', async () => {
     const huge = defineTool({ name: 'huge', description: 'd', parameters: { type: 'object', properties: {} } }, async () => ({ text: 'x'.repeat(30_000) }));
     const { client, sent } = scripted(ask('huge'), { type: 'message', text: 'ok' });

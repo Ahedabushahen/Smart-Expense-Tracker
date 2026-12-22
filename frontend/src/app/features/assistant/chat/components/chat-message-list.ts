@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 import { DownloadRegistry } from '../../exports/services/download-registry';
 import { ChatAttachment, ChatMessage } from '../models/chat-message';
 import { AiAvatar } from './ai-avatar';
+import { ChatChartView } from './chat-chart';
 import { FormattedText } from './formatted-text';
 
 /** Shows the conversation. It only displays what it is given. */
 @Component({
   selector: 'app-chat-message-list',
-  imports: [AiAvatar, FormattedText, RouterLink],
+  imports: [AiAvatar, ChatChartView, FormattedText, RouterLink],
   templateUrl: './chat-message-list.html',
   styleUrl: './chat-message-list.css',
 })

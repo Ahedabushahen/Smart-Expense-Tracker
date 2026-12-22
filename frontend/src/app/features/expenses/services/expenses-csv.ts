@@ -25,6 +25,7 @@ export function expensesToCsv(expenses: Expense[]): string {
 }
 
 function cell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  const visible = value.replace(/^[\s\u00a0]+/, '');
+  const safe = /^[=+\-@]/.test(visible) || /^[\t\r]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }

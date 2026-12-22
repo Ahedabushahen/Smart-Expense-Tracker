@@ -58,6 +58,7 @@
       name="place"
       type="text"
       placeholder="Where did you buy?"
+      maxlength="80"
       [value]="place()"
       (input)="place.set(inputValue($event))"
     />
@@ -69,6 +70,7 @@
       name="note"
       type="text"
       placeholder="What was it for?"
+      maxlength="500"
       [value]="note()"
       (input)="note.set(inputValue($event))"
     />
@@ -81,6 +83,7 @@
       type="text"
       list="category-list"
       placeholder="Pick a category or type your own"
+      maxlength="80"
       [value]="category()"
       (input)="category.set(inputValue($event))"
     />

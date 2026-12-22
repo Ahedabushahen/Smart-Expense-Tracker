@@ -56,6 +56,7 @@ describe('expensesToCsv', () => {
 
     expect(csv).toContain(`"'=HYPERLINK(""http://evil.example"")"`);
     expect(csv).toContain(`'-2+3`);
+    expect(expensesToCsv([expense({ note: ' =CMD()' })])).toContain(",' =CMD(),");
   });
 
   it('returns only the header for no expenses', () => {

@@ -11,9 +11,19 @@ export function createUsageLimiter({ limits = defaultLimits, now = () => Date.no
   const calls = new Map(); // `${kind}:${uid}` -> timestamps in the last minute
   const days = new Map(); // `${kind}:${uid}` -> { day, units }
 
-  const perMinute = { chat: limits.chatCallsPerMinute, embed: limits.embedCallsPerMinute, scan: limits.scanCallsPerMinute };
-  const perDay = { chat: limits.chatCallsPerDay, embed: limits.embedTextsPerDay, scan: limits.scanCallsPerDay };
-  const dayUnitName = { chat: 'chat calls', embed: 'embedded texts', scan: 'receipt photo scans' };
+  const perMinute = {
+    chat: limits.chatCallsPerMinute,
+    embed: limits.embedCallsPerMinute,
+    scan: limits.scanCallsPerMinute,
+    pdf: limits.pdfCallsPerMinute,
+  };
+  const perDay = {
+    chat: limits.chatCallsPerDay,
+    embed: limits.embedTextsPerDay,
+    scan: limits.scanCallsPerDay,
+    pdf: limits.pdfCallsPerDay,
+  };
+  const dayUnitName = { chat: 'chat calls', embed: 'embedded texts', scan: 'receipt photo scans', pdf: 'PDF scans' };
 
   /**
    * Records one call using `units` of the daily allowance (1 chat call, or N embedded texts).

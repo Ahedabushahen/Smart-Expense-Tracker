@@ -115,7 +115,9 @@ describe('createGeminiSuggester', () => {
       return Promise.resolve(modelAnswer(oneOption('Other')));
     })('a'.repeat(5000));
 
-    assert.ok(body.input.length < 700);
+    assert.ok(body.input.length < 900);
+    assert.match(body.input, /<<<NOTE_DATA>>>/);
+    assert.match(body.input, /<<<END_NOTE_DATA>>>/);
   });
 
   for (const [name, fetchFunction] of [

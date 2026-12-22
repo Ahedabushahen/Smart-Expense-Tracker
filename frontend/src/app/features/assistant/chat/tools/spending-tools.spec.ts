@@ -235,3 +235,89 @@ describe('get_spending_history', () => {
     });
   });
 });
+
+describe('compare_spending', () => {
+  it('compares this month with last month, one graph per currency', async () => {
+    const outcome = await setup(data).run('compare_spending', { mode: 'months', year: 2026, month: 3 });
+
+    expect(outcome).toEqual({
+      ok: true,
+      result: {
+        mode: 'months',
+        title: 'Spending by month',
+        charts: [
+          {
+            title: 'Spending by month',
+            currency: 'ILS',
+            kind: 'line',
+            bars: [
+              { label: 'Feb 2026', amount: '30.00', amountMinor: 3000 },
+              { label: 'Mar 2026', amount: '389.50', amountMinor: 38950 },
+            ],
+          },
+          {
+            title: 'Spending by month',
+            currency: 'USD',
+            kind: 'line',
+            bars: [
+              { label: 'Feb 2026', amount: '0.00', amountMinor: 0 },
+              { label: 'Mar 2026', amount: '10.00', amountMinor: 1000 },
+            ],
+          },
+        ],
+        rows: [
+          { label: 'Feb 2026', totals: [{ currency: 'ILS', amount: '30.00' }] },
+          {
+            label: 'Mar 2026',
+            totals: [
+              { currency: 'ILS', amount: '389.50' },
+              { currency: 'USD', amount: '10.00' },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it('compares two categories in one month', async () => {
+    const outcome = await setup(data).run('compare_spending', {
+      mode: 'categories',
+      year: 2026,
+      month: 3,
+      left: 'Groceries',
+      right: 'Car & Transportation',
+    });
+
+    expect(outcome.ok && (outcome.result as { charts: { currency: string; bars: { label: string; amount: string }[] }[] }).charts[0]).toEqual({
+      title: 'Groceries vs Car & Transportation',
+      currency: 'ILS',
+      kind: 'pie',
+      bars: [
+        { label: 'Groceries', amount: '40.00', amountMinor: 4000 },
+        { label: 'Car & Transportation', amount: '349.50', amountMinor: 34950 },
+      ],
+    });
+  });
+
+  it('builds a pie chart of category share for one month', async () => {
+    const outcome = await setup(data).run('compare_spending', { mode: 'share', year: 2026, month: 3 });
+    const charts = outcome.ok
+      ? (outcome.result as { charts: { currency: string; kind: string; bars: { label: string }[] }[] }).charts
+      : [];
+
+    expect(charts[0]).toMatchObject({ currency: 'ILS', kind: 'pie' });
+    expect(charts[0].bars.map((bar) => bar.label)).toEqual(['Car & Transportation', 'Groceries']);
+  });
+
+  it('rejects a comparison with no names, and a month compare that mixes category and place', async () => {
+    const registry = setup(data);
+
+    expect(await registry.run('compare_spending', { mode: 'categories', year: 2026, month: 3 })).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('left and right'),
+    });
+    expect(
+      await registry.run('compare_spending', { mode: 'months', category: 'Groceries', place: 'Aroma' }),
+    ).toMatchObject({ ok: false, error: expect.stringContaining('category or by place') });
+  });
+});

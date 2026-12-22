@@ -26,7 +26,12 @@ export const maxHistoryMonths = 12;
 export class ExpenseService {
   constructor(private readonly repository: ExpenseRepository) {}
 
-  add(expense: Expense): Promise<Expense> {
+  async add(expense: Expense): Promise<Expense> {
+    const errors = this.validate(expense);
+    if (errors.length > 0) {
+      throw new Error(errors[0]);
+    }
+
     return this.repository.add(expense);
   }
 
@@ -210,14 +215,26 @@ export class ExpenseService {
 
     if (!Number.isInteger(expense.amountMinor) || expense.amountMinor <= 0) {
       errors.push('Amount must be a positive whole number of minor units.');
+    } else if (expense.amountMinor > 100_000_000) {
+      errors.push('Amount is too large.');
     }
 
-    if (expense.currency.trim() === '') {
-      errors.push('Currency is required.');
+    if (expense.currency !== 'ILS' && expense.currency !== 'USD') {
+      errors.push('Currency must be ILS or USD.');
     }
 
     if (expense.category.trim() === '') {
       errors.push('Category is required.');
+    } else if (expense.category.trim().length > 80) {
+      errors.push('Category is too long.');
+    }
+
+    if (expense.place.length > 80) {
+      errors.push('Place is too long.');
+    }
+
+    if (expense.note.length > 500) {
+      errors.push('Note is too long.');
     }
 
     if (!isRealDate(expense.spentOn)) {

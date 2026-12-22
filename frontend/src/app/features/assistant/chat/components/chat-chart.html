@@ -1,0 +1,49 @@
+<figure class="chat-chart" [attr.data-kind]="chart().kind">
+  <figcaption>{{ chart().title }} · {{ chart().currency }}</figcaption>
+
+  @if (chart().kind === 'line') {
+    <svg class="line-chart" viewBox="0 0 320 120" role="img" [attr.aria-label]="description()">
+      <path class="line-grid" d="M18 14 H302 M18 60 H302 M18 106 H302" />
+      <path class="line-stroke" [attr.d]="path()" />
+      @for (point of points(); track point.label) {
+        <circle class="line-dot" [attr.cx]="point.x" [attr.cy]="point.y" r="4" />
+      }
+    </svg>
+    <ul class="line-labels">
+      @for (bar of chart().bars; track bar.label) {
+        <li>
+          <span class="chart-label" dir="auto">{{ bar.label }}</span>
+          <span class="chart-amount">{{ bar.amount }} {{ chart().currency }}</span>
+        </li>
+      }
+    </ul>
+  } @else if (chart().kind === 'pie') {
+    <div class="pie-wrap">
+      <div class="pie" role="img" [attr.aria-label]="description()" [style.background]="pieFill()">
+        <div class="pie-hole"></div>
+      </div>
+      <ul class="pie-legend">
+        @for (slice of slices(); track slice.label) {
+          <li>
+            <span class="swatch" [style.background]="slice.color"></span>
+            <span class="chart-label" dir="auto">{{ slice.label }}</span>
+            <span class="chart-amount">{{ slice.amount }} {{ chart().currency }}</span>
+            <span class="share">{{ shareLabel(slice.share) }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <ul>
+      @for (bar of chart().bars; track bar.label) {
+        <li class="bar-row">
+          <span class="chart-label" dir="auto">{{ bar.label }}</span>
+          <span class="chart-track" aria-hidden="true">
+            <span class="chart-fill" [style.width.%]="widthOf(bar)"></span>
+          </span>
+          <span class="chart-amount">{{ bar.amount }} {{ chart().currency }}</span>
+        </li>
+      }
+    </ul>
+  }
+</figure>

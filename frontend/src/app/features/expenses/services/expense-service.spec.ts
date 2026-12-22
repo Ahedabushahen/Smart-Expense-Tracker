@@ -35,11 +35,17 @@ describe('ExpenseService.validate', () => {
 
   it('rejects a blank currency or category', () => {
     expect(service.validate({ ...validExpense, currency: '   ' })).toContain(
-      'Currency is required.',
+      'Currency must be ILS or USD.',
     );
     expect(service.validate({ ...validExpense, category: ' ' })).toContain(
       'Category is required.',
     );
+  });
+
+  it('rejects oversized text fields', () => {
+    expect(service.validate({ ...validExpense, category: 'x'.repeat(81) })).toContain('Category is too long.');
+    expect(service.validate({ ...validExpense, place: 'x'.repeat(81) })).toContain('Place is too long.');
+    expect(service.validate({ ...validExpense, note: 'x'.repeat(501) })).toContain('Note is too long.');
   });
 
   it('rejects a date that is not a real calendar day', () => {

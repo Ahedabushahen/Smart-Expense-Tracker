@@ -6,7 +6,7 @@ import { appName } from '../core/app-brand';
   selector: 'app-brand',
   template: `
     <span class="brand">
-      <span class="logo" aria-hidden="true">₪</span>
+      <img class="logo" src="logo.jpg" alt="" width="32" height="32" aria-hidden="true" />
       <span class="brand-name">{{ name }}</span>
     </span>
   `,
@@ -18,15 +18,12 @@ import { appName } from '../core/app-brand';
     }
 
     .logo {
-      display: grid;
-      place-items: center;
+      display: block;
       width: 2rem;
       height: 2rem;
-      font-weight: 800;
-      color: #fff;
-      background: linear-gradient(135deg, #6366f1, #4338ca);
-      border-radius: 0.6rem;
-      box-shadow: 0 2px 8px rgb(79 70 229 / 0.3);
+      object-fit: cover;
+      border-radius: 22%;
+      box-shadow: 0 2px 8px rgb(79 70 229 / 0.28);
     }
 
     .brand-name {

@@ -1,9 +1,12 @@
+import { chartsFromUnknown } from '../models/chat-chart';
+import { ChatChart } from '../models/chat-message';
 import { JsonValue } from '../tools/chat-tool';
 
 /** Things a tool result adds to the final chat message, besides the model's words. */
 export interface ToolExtras {
   attachment?: { name: string; url: string };
   sources?: { label: string; expenseId: string }[];
+  charts?: ChatChart[];
 }
 
 /**
@@ -28,6 +31,11 @@ export function extrasFromToolResult(toolName: string, result: JsonValue): ToolE
     return sources.length > 0 ? { sources } : {};
   }
 
+  if (toolName === 'compare_spending') {
+    const charts = chartsFromUnknown(data['charts']);
+    return charts.length > 0 ? { charts } : {};
+  }
+
   return {};
 }
 
@@ -36,6 +44,11 @@ export function resultForModel(toolName: string, result: JsonValue): JsonValue {
   if (toolName === 'export_report' && typeof result === 'object' && result !== null && !Array.isArray(result)) {
     const { url: _url, ...rest } = result as { [key: string]: JsonValue };
     return { ...rest, status: 'The file is ready and the app shows the download button.' };
+  }
+
+  if (toolName === 'compare_spending' && typeof result === 'object' && result !== null && !Array.isArray(result)) {
+    const { charts: _charts, ...rest } = result as { [key: string]: JsonValue };
+    return { ...rest, status: 'The app shows the comparison graph from these numbers.' };
   }
 
   return result;

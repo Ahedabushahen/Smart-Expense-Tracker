@@ -81,6 +81,15 @@ describe('POST /ai/suggest-category', () => {
     assert.equal(allowed.headers.get('access-control-allow-origin'), 'http://localhost:4200');
     assert.equal(denied.headers.get('access-control-allow-origin'), null);
   });
+
+  it('sets security headers on API answers', async () => {
+    const response = await post('Coffee');
+
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('x-frame-options'), 'DENY');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(response.headers.get('x-powered-by'), null);
+  });
 });
 
 describe('POST /ai/scan-pdf', () => {

@@ -103,6 +103,11 @@ export class ChatAgent {
       }
     }
 
+    const charts = extras.map((extra) => extra.charts).filter((item) => item !== undefined).at(-1);
+    if (charts && charts.length > 0) {
+      message.charts = charts;
+    }
+
     return message;
   }
 }

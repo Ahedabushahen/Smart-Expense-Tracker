@@ -168,7 +168,167 @@ export function createSpendingTools(expenses: ExpenseService, now: () => Date = 
         };
       },
     ),
+
+    defineTool(
+      {
+        name: 'compare_spending',
+        description:
+          'Compares spending and returns the numbers for a graph. Use mode "months" for a line graph of this month versus last month or a short trend, mode "share" for a pie chart of categories in one month, mode "categories" for two categories, and mode "places" for two shops. Call list_categories or list_places first when a name must match. Never add different currencies.',
+        parameters: {
+          type: 'object',
+          properties: {
+            mode: {
+              type: 'string',
+              description: 'What to compare: months, share, categories, or places.',
+              enum: ['months', 'share', 'categories', 'places'],
+            },
+            year: yearProperty,
+            month: monthProperty,
+            months: { type: 'integer', description: 'For mode months: how many months, 2 to 12. Defaults to 2.', minimum: 2, maximum: 12 },
+            left: { type: 'string', description: 'First category or place name.', maxLength: 80 },
+            right: { type: 'string', description: 'Second category or place name.', maxLength: 80 },
+            category: { type: 'string', description: 'Optional category filter when comparing months.', maxLength: 80 },
+            place: { type: 'string', description: 'Optional place filter when comparing months.', maxLength: 80 },
+          },
+          required: ['mode'],
+        },
+      },
+      async (args) => compareSpending(expenses, now, args),
+    ),
   ];
+}
+
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+async function compareSpending(
+  expenses: ExpenseService,
+  now: () => Date,
+  args: Record<string, unknown>,
+): Promise<JsonValue> {
+  const mode = args['mode'] as 'months' | 'share' | 'categories' | 'places';
+  const current = now();
+  const year = (args['year'] as number | undefined) ?? current.getFullYear();
+  const month = (args['month'] as number | undefined) ?? current.getMonth() + 1;
+  const category = typeof args['category'] === 'string' ? args['category'].trim() : '';
+  const place = typeof args['place'] === 'string' ? args['place'].trim() : '';
+
+  if (category !== '' && place !== '') {
+    throw new ToolArgumentError('Compare by category or by place, not both.');
+  }
+
+  if (mode === 'months') {
+    const count = Math.min(Math.max((args['months'] as number | undefined) ?? 2, 2), 12);
+    const historyMonths = monthWindow(year, month, count);
+    const points: { label: string; totals: { currency: string; amountMinor: number }[] }[] = [];
+
+    for (const item of historyMonths) {
+      const totals = place
+        ? await expenses.totalsForPlace(item.year, item.month, place)
+        : await expenses.totalsForCategory(item.year, item.month, category);
+      points.push({ label: monthLabel(item.year, item.month), totals });
+    }
+
+    const title = place
+      ? `${place} by month`
+      : category
+        ? `${category} by month`
+        : 'Spending by month';
+    return comparisonResult(mode, title, points, 'line');
+  }
+
+  if (mode === 'share') {
+    const rows = await expenses.summaryForMonth(year, month);
+    const byCurrency = new Map<string, { label: string; totals: { currency: string; amountMinor: number }[] }[]>();
+
+    for (const row of rows) {
+      const points = byCurrency.get(row.currency) ?? [];
+      points.push({
+        label: row.category,
+        totals: [{ currency: row.currency, amountMinor: row.amountMinor }],
+      });
+      byCurrency.set(row.currency, points);
+    }
+
+    const title = `Spending share · ${monthLabel(year, month)}`;
+    const charts = [...byCurrency.entries()].map(([currency, points]) => ({
+      title,
+      currency,
+      kind: 'pie' as const,
+      bars: points.slice(0, 8).map((point) => {
+        const amountMinor = point.totals[0]?.amountMinor ?? 0;
+        return { label: point.label, amount: toDecimalString(amountMinor), amountMinor };
+      }),
+    }));
+
+    return {
+      mode,
+      title,
+      charts,
+      rows: rows.map((row) => ({
+        label: row.category,
+        totals: [{ currency: row.currency, amount: toDecimalString(row.amountMinor) }],
+      })),
+    };
+  }
+
+  const left = typeof args['left'] === 'string' ? args['left'].trim() : '';
+  const right = typeof args['right'] === 'string' ? args['right'].trim() : '';
+  if (left === '' || right === '') {
+    throw new ToolArgumentError('Give both left and right names to compare.');
+  }
+
+  if (mode === 'categories') {
+    return comparisonResult(mode, `${left} vs ${right}`, [
+      { label: left, totals: await expenses.totalsForCategory(year, month, left) },
+      { label: right, totals: await expenses.totalsForCategory(year, month, right) },
+    ], 'pie');
+  }
+
+  return comparisonResult(mode, `${left} vs ${right}`, [
+    { label: left, totals: await expenses.totalsForPlace(year, month, left) },
+    { label: right, totals: await expenses.totalsForPlace(year, month, right) },
+  ], 'pie');
+}
+
+function comparisonResult(
+  mode: string,
+  title: string,
+  points: { label: string; totals: { currency: string; amountMinor: number }[] }[],
+  kind: 'line' | 'pie' | 'bar',
+): JsonValue {
+  const currencies = [...new Set(points.flatMap((point) => point.totals.map((total) => total.currency)))].sort();
+  const charts = currencies.map((currency) => ({
+    title,
+    currency,
+    kind,
+    bars: points.map((point) => {
+      const amountMinor = point.totals.find((total) => total.currency === currency)?.amountMinor ?? 0;
+      return { label: point.label, amount: toDecimalString(amountMinor), amountMinor };
+    }),
+  }));
+
+  return {
+    mode,
+    title,
+    charts,
+    rows: points.map((point) => ({
+      label: point.label,
+      totals: point.totals.map((total) => ({ currency: total.currency, amount: toDecimalString(total.amountMinor) })),
+    })),
+  };
+}
+
+function monthWindow(endYear: number, endMonth: number, count: number): { year: number; month: number }[] {
+  const months: { year: number; month: number }[] = [];
+  for (let back = count - 1; back >= 0; back--) {
+    const index = endYear * 12 + (endMonth - 1) - back;
+    months.push({ year: Math.floor(index / 12), month: (index % 12) + 1 });
+  }
+  return months;
+}
+
+function monthLabel(year: number, month: number): string {
+  return `${monthNames[month - 1] ?? month} ${year}`;
 }
 
 function toRows(rows: { category: string; currency: string; amountMinor: number; count: number }[]): JsonValue[] {
