@@ -1,7 +1,8 @@
+import { apiUrl } from '../../../../core/api-url';
 import { IdTokenProvider, bearerHeader, firebaseIdToken } from '../../../../core/id-token';
 import { PdfText, PdfTextRepository } from './pdf-text-repository';
 
-const scanPdfUrl = 'http://127.0.0.1:8787/ai/scan-pdf';
+const scanPdfUrl = apiUrl('/ai/scan-pdf');
 
 type FetchFunction = (input: string, init?: RequestInit) => Promise<Response>;
 

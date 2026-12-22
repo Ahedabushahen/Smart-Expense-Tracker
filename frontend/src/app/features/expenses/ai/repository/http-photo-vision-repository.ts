@@ -1,9 +1,10 @@
+import { apiUrl } from '../../../../core/api-url';
 import { IdTokenProvider, bearerHeader, firebaseIdToken } from '../../../../core/id-token';
 import { defaultCategories } from '../models/categories';
 import { ReceiptScanResult } from '../models/receipt-scan-result';
 import { PhotoVisionRepository, PhotoVisionUnavailable } from './photo-vision-repository';
 
-const scanPhotoUrl = 'http://127.0.0.1:8787/ai/scan-photo';
+const scanPhotoUrl = apiUrl('/ai/scan-photo');
 
 type FetchFunction = (input: string, init?: RequestInit) => Promise<Response>;
 

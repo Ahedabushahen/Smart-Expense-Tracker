@@ -1,7 +1,8 @@
+import { apiUrl } from '../../../../core/api-url';
 import { IdTokenProvider, bearerHeader, firebaseIdToken } from '../../../../core/id-token';
 import { BackendReply, ChatBackendClient, ChatBackendError, ToolCall, WireMessage } from './chat-wire';
 
-const chatUrl = 'http://127.0.0.1:8787/ai/chat';
+const chatUrl = apiUrl('/ai/chat');
 
 type FetchFunction = (input: string, init?: RequestInit) => Promise<Response>;
 

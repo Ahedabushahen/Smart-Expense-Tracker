@@ -1,6 +1,6 @@
 # AI Expense CRM backend
 
-A small local backend for the AI features. It is for development only: it listens on `127.0.0.1` and is not deployed.
+The AI backend for chat, suggestions, receipt photos, and document search. Locally it listens on `127.0.0.1`. The live site runs the same code as a Firebase function.
 
 ## Run it
 
@@ -135,7 +135,7 @@ By default `POST /ai/suggest-category` uses the free keyword rules. To use the G
 
 With a key, the route sends only the note text (cut to 200 characters) to Google's Interactions API and answers with `"source": "model"`. If the call fails for any reason (network, quota, bad answer), the route falls back to the keyword rules and answers with `"source": "keywords"`. The request and response shape never change, so the Angular app is the same either way.
 
-The key lives only in `backend/.env`. It is never sent to the browser, never logged, and never committed. Set a spending limit on the key in Google AI Studio.
+The key lives in `backend/.env.local` for local runs and in Firebase Secret Manager for the live function. It is never sent to the browser, never logged, and never committed. Set a spending limit on the key in Google AI Studio.
 
 ## Chat, embeddings, and limits
 

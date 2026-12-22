@@ -1,8 +1,9 @@
+import { apiUrl } from '../../../../core/api-url';
 import { IdTokenProvider, bearerHeader, firebaseIdToken } from '../../../../core/id-token';
 import { AiSuggestion, CategoryOption } from '../models/ai-suggestion';
 import { AiSuggestionRepository } from './ai-suggestion-repository';
 
-const suggestCategoryUrl = 'http://127.0.0.1:8787/ai/suggest-category';
+const suggestCategoryUrl = apiUrl('/ai/suggest-category');
 
 type FetchFunction = (input: string, init?: RequestInit) => Promise<Response>;
 

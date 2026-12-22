@@ -11,8 +11,13 @@ import { buildChatSystemPrompt } from './chat/prompts/chat-system-prompt.js';
 import { guardReply } from './chat/reply-guard.js';
 import { createUsageLimiter } from './limits/usage-limiter.js';
 
-// The Angular dev server runs here. Only these origins may call the backend from a browser.
-const allowedOrigins = new Set(['http://localhost:4200', 'http://127.0.0.1:4200']);
+// The Angular dev server and the live site. Only these origins may call the backend from a browser.
+const allowedOrigins = new Set([
+  'http://localhost:4200',
+  'http://127.0.0.1:4200',
+  'https://smart-expense-tracker-ffe86.web.app',
+  'https://smart-expense-tracker-ffe86.firebaseapp.com',
+]);
 
 const maxPdfBytes = 5 * 1024 * 1024;
 const maxPhotoBytes = 10 * 1024 * 1024;

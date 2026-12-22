@@ -22,10 +22,16 @@ let firestoreEmulatorConnected = false;
  * Auth stays on the live Firebase project so Google sign-in shows the real
  * Google account picker and consent screen.
  *
- * Firestore still uses the local emulator during Stage 1 development.
+ * Firestore uses the local emulator only while the app is opened on this machine.
+ * The live site reads and writes the real project.
  */
 export function connectFirestoreEmulatorIfNeeded(): void {
   if (firestoreEmulatorConnected) {
+    return;
+  }
+
+  const host = globalThis.location?.hostname;
+  if (host !== 'localhost' && host !== '127.0.0.1') {
     return;
   }
 
