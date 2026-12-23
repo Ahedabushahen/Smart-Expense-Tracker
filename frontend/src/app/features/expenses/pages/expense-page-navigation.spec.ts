@@ -115,6 +115,7 @@ describe('ExpensePage month and year navigation', () => {
             ready: signal(true),
             whenReady: async () => undefined,
             userId: () => user.uid,
+            isSignedIn: () => true,
             signOut: async () => undefined,
           },
         },

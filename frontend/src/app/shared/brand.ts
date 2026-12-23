@@ -15,6 +15,8 @@ import { appName } from '../core/app-brand';
       display: inline-flex;
       align-items: center;
       gap: 0.6rem;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .logo {
@@ -27,9 +29,12 @@ import { appName } from '../core/app-brand';
     }
 
     .brand-name {
+      overflow: hidden;
       font-weight: 750;
       letter-spacing: -0.01em;
       color: var(--text);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   `,
 })

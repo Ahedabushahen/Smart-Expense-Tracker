@@ -66,6 +66,7 @@ export class SignUpPage {
     try {
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(credential.user, { displayName: fullName });
+      this.session.syncFromAuth();
       await this.router.navigateByUrl('/');
     } catch (error) {
       this.error.set(toAuthErrorMessage(error));

@@ -83,6 +83,7 @@ describe('ExpensePage edit and delete', () => {
             ready: signal(true),
             whenReady: async () => undefined,
             userId: () => user.uid,
+            isSignedIn: () => true,
             signOut: async () => undefined,
           },
         },

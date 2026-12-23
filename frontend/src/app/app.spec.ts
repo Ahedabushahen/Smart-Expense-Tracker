@@ -81,6 +81,7 @@ describe('App', () => {
             ready: signal(true),
             whenReady: async () => undefined,
             userId: () => (signedIn ? signedInUser.uid : null),
+            isSignedIn: () => signedIn,
             signOut: async () => undefined,
           }),
         },

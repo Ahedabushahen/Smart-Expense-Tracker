@@ -74,7 +74,17 @@ ul {
 }
 
 @media (max-width: 36rem) {
+  .topbar-inner,
+  main {
+    padding-left: max(0.85rem, env(safe-area-inset-left));
+    padding-right: max(0.85rem, env(safe-area-inset-right));
+  }
+
   article {
     padding: 1.25rem;
+  }
+
+  h1 {
+    font-size: 1.45rem;
   }
 }

@@ -22,14 +22,27 @@ const allowedOrigins = new Set([
 const maxPdfBytes = 5 * 1024 * 1024;
 const maxPhotoBytes = 10 * 1024 * 1024;
 
+// Firebase Functions reads the request first and leaves the bytes on `rawBody`.
+// Multer then finds an empty stream unless it is given those bytes again.
+function feedUpload(request, busboy) {
+  if (request.rawBody) {
+    busboy.end(request.rawBody);
+    return;
+  }
+
+  request.pipe(busboy);
+}
+
 const pdfUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxPdfBytes, files: 1 },
+  streamHandler: feedUpload,
 });
 
 const photoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: maxPhotoBytes, files: 1 },
+  streamHandler: feedUpload,
 });
 
 const smallJson = express.json({ limit: '16kb' });
@@ -269,7 +282,7 @@ export function createApp({
   // Upload limits, bad JSON, and other parser errors become short JSON answers, never a stack trace.
   // eslint-disable-next-line no-unused-vars
   app.use((error, _request, response, _next) => {
-    if (error instanceof multer.MulterError) {
+    if (error instanceof multer.MulterError || error?.message === 'Unexpected end of form') {
       const tooLarge = error.code === 'LIMIT_FILE_SIZE';
       response.status(tooLarge ? 413 : 400).json({
         error: tooLarge ? 'The file is larger than the upload limit.' : 'The upload could not be read.',

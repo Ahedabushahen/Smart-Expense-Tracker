@@ -1,9 +1,20 @@
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { Auth, getAuth } from 'firebase/auth';
+import {
+  Auth,
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
+  getAuth,
+  getRedirectResult,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  inMemoryPersistence,
+} from 'firebase/auth';
 import { Firestore, connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBUXYAX8LLoD3_4AbnoVb7zoLftfC53Cfw',
+  // Google accepts this helper address. The web.app helper is rejected.
   authDomain: 'smart-expense-tracker-ffe86.firebaseapp.com',
   projectId: 'smart-expense-tracker-ffe86',
   storageBucket: 'smart-expense-tracker-ffe86.firebasestorage.app',
@@ -13,8 +24,26 @@ const firebaseConfig = {
 
 const app: FirebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-export const auth: Auth = getAuth(app);
+export const auth: Auth = createAuth(app);
 export const firestore: Firestore = getFirestore(app);
+
+let redirectFailure: unknown = null;
+
+/**
+ * Finishes a Google sign-in that left the page and came back.
+ * The router waits for this so a returning visitor is not treated as signed out.
+ */
+export const authRedirectReady: Promise<void> = getRedirectResult(auth)
+  .then(() => undefined)
+  .catch((error: unknown) => {
+    redirectFailure = error;
+  });
+
+export function takeAuthRedirectError(): unknown {
+  const error = redirectFailure;
+  redirectFailure = null;
+  return error;
+}
 
 let firestoreEmulatorConnected = false;
 
@@ -40,3 +69,21 @@ export function connectFirestoreEmulatorIfNeeded(): void {
 }
 
 connectFirestoreEmulatorIfNeeded();
+
+function createAuth(firebaseApp: FirebaseApp): Auth {
+  try {
+    // Prefer durable storage, then the tab, then memory. Some in-app browsers
+    // block IndexedDB, and sign-in must still work for the current visit.
+    return initializeAuth(firebaseApp, {
+      persistence: [
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+        inMemoryPersistence,
+      ],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    return getAuth(firebaseApp);
+  }
+}

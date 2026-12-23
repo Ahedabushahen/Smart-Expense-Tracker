@@ -8,7 +8,7 @@ export const requireAuthGuard: CanActivateFn = async () => {
 
   await session.whenReady();
 
-  if (!session.user()) {
+  if (!session.isSignedIn()) {
     return router.createUrlTree(['/sign-in']);
   }
 
@@ -21,7 +21,7 @@ export const redirectIfSignedInGuard: CanActivateFn = async () => {
 
   await session.whenReady();
 
-  if (session.user()) {
+  if (session.isSignedIn()) {
     return router.createUrlTree(['/']);
   }
 

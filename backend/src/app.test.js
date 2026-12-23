@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { createApp } from './app.js';
 import { makePdf } from './pdf/pdf-fixture.js';
@@ -160,6 +161,36 @@ describe('POST /ai/scan-pdf', () => {
 
     assert.equal(response.status, 413);
     assert.match((await response.json()).error, /upload limit|5 MB/);
+  });
+
+  it('reads a PDF after Firebase has already consumed the request body', async () => {
+    const app = createApp({ verifyToken });
+    const server = createServer((request, response) => {
+      const chunks = [];
+      request.on('data', (chunk) => chunks.push(chunk));
+      request.on('end', () => {
+        request.rawBody = Buffer.concat(chunks);
+        app(request, response);
+      });
+    });
+    server.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+
+    try {
+      const form = new FormData();
+      form.append('file', new Blob([makePdf(['Cafe Aroma', 'Total 12.50'])], { type: 'application/pdf' }), 'receipt.pdf');
+      const response = await fetch(`http://127.0.0.1:${server.address().port}/ai/scan-pdf`, {
+        method: 'POST',
+        body: form,
+        headers: signedIn,
+      });
+      const body = await response.json();
+
+      assert.equal(response.status, 200);
+      assert.match(body.rawText, /Cafe Aroma/);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
 

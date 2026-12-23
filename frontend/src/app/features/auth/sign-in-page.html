@@ -5,6 +5,18 @@
     <h1>Sign in</h1>
     <p class="lead">Use your email and password, or continue with Google.</p>
 
+    @if (embeddedBrowser) {
+      <p class="alert alert-info" role="status">
+        LinkedIn opened this page in its own browser. Email and password work here.
+        Google sign-in continues in {{ systemBrowserName }}.
+      </p>
+      @if (systemBrowserUrl) {
+        <a class="btn btn-secondary btn-block open-browser" [href]="systemBrowserUrl">
+          Open in {{ systemBrowserName }}
+        </a>
+      }
+    }
+
     <form (submit)="signInWithEmail($event)">
       <label class="field">
         Email

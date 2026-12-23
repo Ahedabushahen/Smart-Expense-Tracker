@@ -13,7 +13,14 @@ describe('requireAcceptedTermsGuard', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthSession, useValue: { user: signal(options.user), whenReady: async () => undefined } },
+        {
+          provide: AuthSession,
+          useValue: {
+            user: signal(options.user),
+            userId: () => options.user?.uid ?? null,
+            whenReady: async () => undefined,
+          },
+        },
         { provide: TermsAcceptanceService, useValue: new TermsAcceptanceService(options.repository) },
       ],
     });

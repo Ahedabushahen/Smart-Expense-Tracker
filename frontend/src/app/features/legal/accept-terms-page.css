@@ -1,8 +1,13 @@
 main {
   display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 1.5rem 1rem;
+  align-items: start;
+  justify-items: center;
+  min-height: 100dvh;
+  padding:
+    max(1rem, env(safe-area-inset-top))
+    max(0.85rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom))
+    max(0.85rem, env(safe-area-inset-left));
   background:
     radial-gradient(40rem 24rem at 10% 0%, rgb(99 102 241 / 0.18), transparent),
     radial-gradient(36rem 22rem at 100% 100%, rgb(14 165 233 / 0.14), transparent), var(--bg);
@@ -12,7 +17,17 @@ main {
   display: grid;
   gap: 1rem;
   width: min(32rem, 100%);
-  padding: 2rem;
+  padding: 1.25rem;
+}
+
+@media (min-width: 30rem) {
+  main {
+    align-items: center;
+  }
+
+  .panel {
+    padding: 2rem;
+  }
 }
 
 h1 {
